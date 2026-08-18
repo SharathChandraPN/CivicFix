@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Resident Registration — CivicFix{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="card auth-card">
+        <div class="auth-header">
+            <div class="auth-icon icon-resident">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+            </div>
+            <h1>Create Resident Account</h1>
+            <p>No official ID required. Fast registration for reporting civic issues.</p>
+        </div>
+
+        <form action="{{ url_for('auth.resident_register') }}" method="POST">
+            <div class="form-group">
+                <label for="name" class="form-label">Full Name</label>
+                <input type="text" id="name" name="name" class="form-control" placeholder="Jane Doe" required autofocus>
+            </div>
+
+            <div class="form-group">
+                <label for="email" class="form-label">Email Address</label>
+                <input type="email" id="email" name="email" class="form-control" placeholder="resident@example.com" required>
+            </div>
+
+            <div class="form-group">
+                <label for="password" class="form-label">Password</label>
+                <input type="password" id="password" name="password" class="form-control" placeholder="Create a password" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block btn-lg">Create Account & Proceed</button>
+        </form>
+
+        <div class="auth-footer">
+            <p>Already have a resident account? <a href="{{ url_for('auth.resident_login') }}">Log In</a></p>
+            <p><a href="{{ url_for('auth.landing') }}">← Switch Portal</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}

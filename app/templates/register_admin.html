@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Register Authorized Admin ID — CivicFix{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="card auth-card card-admin-theme">
+        <div class="auth-header">
+            <div class="auth-icon icon-admin">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <h1>Official Admin Registration</h1>
+            <p>Register an authorized municipal account with Official ID Proof verification.</p>
+        </div>
+
+        <form action="{{ url_for('auth.admin_register') }}" method="POST">
+            <div class="form-group">
+                <label for="name" class="form-label">Official Full Name</label>
+                <input type="text" id="name" name="name" class="form-control" placeholder="Officer Rajesh Kumar" required autofocus>
+            </div>
+
+            <div class="form-group">
+                <label for="email" class="form-label">Official Govt/Work Email</label>
+                <input type="email" id="email" name="email" class="form-control" placeholder="officer@civicfix.gov" required>
+            </div>
+
+            <div class="form-group">
+                <label for="admin_id_proof" class="form-label">
+                    Authorized Govt Admin ID / Badge Proof Number <span class="required">*</span>
+                </label>
+                <input type="text" id="admin_id_proof" name="admin_id_proof" class="form-control" placeholder="E.g., GOVT-ADM-2026-089" required>
+                <span class="form-help">Authorized government identity proof required for municipal administrative access.</span>
+            </div>
+
+            <div class="form-group">
+                <label for="password" class="form-label">Password</label>
+                <input type="password" id="password" name="password" class="form-control" placeholder="Create admin password" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block btn-lg btn-admin-color">Verify ID & Create Admin Account</button>
+        </form>
+
+        <div class="auth-footer">
+            <p>Already registered? <a href="{{ url_for('auth.admin_login') }}">Log In as Admin</a></p>
+            <p><a href="{{ url_for('auth.landing') }}">← Switch Portal</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Public Community Feed — CivicFix{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="hero-section">
+        <div class="hero-content">
+            <h1 class="hero-title">Public Community Feed</h1>
+            <p class="hero-subtitle">Transparent live stream of local civic reports, AI triage categories, and municipal resolution progress.</p>
+        </div>
+    </div>
+
+    <!-- Filter Toolbar -->
+    <div class="card feed-filter-card">
+        <form action="{{ url_for('public.community_feed') }}" method="GET" class="filter-form flex-align-center gap-16">
+            <div class="filter-group flex-1">
+                <label class="filter-label">Filter by Category</label>
+                <select name="category" class="form-control" onchange="this.form.submit()">
+                    <option value="all" {% if selected_category == 'all' %}selected{% endif %}>All Categories</option>
+                    {% for c in categories %}
+                        <option value="{{ c }}" {% if selected_category == c %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="filter-group flex-1">
+                <label class="filter-label">Filter by Status</label>
+                <select name="status" class="form-control" onchange="this.form.submit()">
+                    <option value="all" {% if selected_status == 'all' %}selected{% endif %}>All Statuses</option>
+                    <option value="New" {% if selected_status == 'New' %}selected{% endif %}>New</option>
+                    <option value="In Progress" {% if selected_status == 'In Progress' %}selected{% endif %}>In Progress</option>
+                    <option value="Resolved" {% if selected_status == 'Resolved' %}selected{% endif %}>Resolved</option>
+                </select>
+            </div>
+
+            <div class="filter-group flex-self-end">
+                <a href="{{ url_for('public.community_feed') }}" class="btn btn-ghost">Reset Filters</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Feed Grid -->
+    <div class="feed-grid">
+        {% if issues %}
+            {% for issue in issues %}
+                <div class="card feed-card">
+                    <div class="feed-card-header">
+                        <span class="issue-category-tag">{{ issue.category }}</span>
+                        <span class="status-badge status-{{ issue.status.lower().replace(' ', '-') }}">{{ issue.status }}</span>
+                    </div>
+
+                    {% if issue.image_filename %}
+                        <div class="feed-image-container">
+                            <img src="{{ url_for('static', filename='uploads/' + issue.image_filename) }}" alt="Civic issue photo" class="feed-image">
+                        </div>
+                    {% endif %}
+
+                    <div class="feed-card-body">
+                        <h3 class="feed-summary">{{ issue.summary }}</h3>
+                        <p class="feed-description">{{ issue.description[:140] }}{% if issue.description|length > 140 %}...{% endif %}</p>
+                    </div>
+
+                    <div class="feed-card-footer">
+                        <div class="feed-location">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                            <span>{{ issue.address or 'Location coordinates logged' }}</span>
+                        </div>
+                        <div class="feed-time">
+                            {{ issue.created_at.strftime('%b %d, %Y') if issue.created_at else '' }}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="card empty-card full-width">
+                <p>No community reports found matching the selected filters.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

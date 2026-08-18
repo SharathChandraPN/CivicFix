@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Municipal Administrator Login — CivicFix{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="card auth-card card-admin-theme">
+        <div class="auth-header">
+            <div class="auth-icon icon-admin">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <h1>Municipal Administrator Portal</h1>
+            <p>Official dispatch login for city operators and triage engineers.</p>
+        </div>
+
+        <form action="{{ url_for('auth.admin_login') }}" method="POST">
+            <div class="form-group">
+                <label for="email" class="form-label">Official Email Address</label>
+                <input type="email" id="email" name="email" class="form-control" placeholder="admin@civicfix.gov" required autofocus>
+            </div>
+
+            <div class="form-group">
+                <label for="password" class="form-label">Password</label>
+                <input type="password" id="password" name="password" class="form-control" placeholder="••••••••" required>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block btn-lg btn-admin-color">Log In as Administrator</button>
+        </form>
+
+        <div class="auth-footer">
+            <p>New municipal official? <a href="{{ url_for('auth.admin_register') }}">Register with Govt ID Proof</a></p>
+            <p><a href="{{ url_for('auth.landing') }}">← Switch Portal</a></p>
+        </div>
+    </div>
+</div>
+{% endblock %}

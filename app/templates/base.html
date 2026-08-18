@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CivicFix — AI-Powered Civic Triage Platform{% endblock %}</title>
+    
+    <!-- Meta Descriptions for SEO -->
+    <meta name="description" content="CivicFix empowers residents to report local civic issues and enables municipal administrators to triage, track, and resolve them using AI and maps.">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <!-- Navbar -->
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="{{ url_for('auth.landing') }}" class="nav-brand" title="Return to Role Selection">
+                <img src="{{ url_for('static', filename='images/civicfix_logo.jpg') }}" alt="CivicFix Logo" class="brand-logo-img">
+                <span class="brand-name">Civic<span class="brand-accent">Fix</span></span>
+                <span class="badge-ai">AI Enabled</span>
+            </a>
+            
+            <nav class="nav-links">
+                <a href="{{ url_for('auth.landing') }}" class="nav-link {% if request.endpoint == 'auth.landing' %}active{% endif %}">
+                    Switch Portal
+                </a>
+                
+                <a href="{{ url_for('public.community_feed') }}" class="nav-link {% if request.endpoint == 'public.community_feed' %}active{% endif %}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                    Community Feed
+                </a>
+
+                {% if session.get('user_id') %}
+                    <a href="{{ url_for('auth.profile') }}" class="nav-link {% if request.endpoint == 'auth.profile' %}active{% endif %}">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        My Profile
+                    </a>
+
+                    {% if session.get('user_role') == 'admin' %}
+                        <a href="{{ url_for('admin.dashboard') }}" class="nav-link nav-link-admin {% if 'admin' in (request.endpoint or '') %}active{% endif %}">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                            Admin Dashboard
+                        </a>
+                        <a href="{{ url_for('auth.profile') }}" class="user-session-badge badge-admin-session" title="Manage Profile & Settings">
+                            👨‍💼 {{ session.get('user_name', 'Admin') }}
+                            <small>({{ session.get('admin_id_proof', 'Govt Verified') }})</small>
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('resident.report_page') }}" class="nav-link {% if request.endpoint == 'resident.report_page' %}active{% endif %}">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                            Report Issue
+                        </a>
+                        <a href="{{ url_for('auth.profile') }}" class="user-session-badge badge-resident-session" title="Manage Profile & Rewards">
+                            👤 {{ session.get('user_name', 'Resident') }}
+                            <small>(🪙 {{ session.get('user_coins', 100) }} Coins)</small>
+                        </a>
+                    {% endif %}
+                    <a href="{{ url_for('auth.logout') }}" class="nav-link btn-logout">Logout</a>
+                {% else %}
+                    <a href="{{ url_for('resident.report_page') }}" class="nav-link {% if request.endpoint == 'resident.report_page' %}active{% endif %}">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                        Report Issue
+                    </a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <!-- Flash Messages -->
+    <div class="flash-container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash-toast flash-{{ category }}" role="alert">
+                        <div class="flash-icon">
+                            {% if category == 'success' %}
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                            {% elif category == 'warning' %}
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                            {% else %}
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                            {% endif %}
+                        </div>
+                        <span class="flash-message">{{ message }}</span>
+                        <button class="flash-close" onclick="this.parentElement.remove()">×</button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-container">
+            <p>© 2026 CivicFix Platform. Empowering Citizens & Municipal Operators with Generative AI & Interactive Maps.</p>
+            <div class="footer-badges">
+                <span class="badge-tech">Flask + Groq Llama-3</span>
+                <span class="badge-tech">Leaflet GIS</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Operations Control Center — CivicFix{% endblock %}
+
+{% block content %}
+<div class="page-container flex-page">
+    <div class="admin-header">
+        <div>
+            <h1 class="page-title">Municipal Dispatch Control Center</h1>
+            <p class="page-subtitle">Real-time civic issue overview, AI categorization triage, and location map dispatch.</p>
+        </div>
+        <div class="admin-header-actions">
+            <span class="pulse-indicator">
+                <span class="pulse-dot"></span> Live Operations
+            </span>
+        </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon icon-total">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+            </div>
+            <div class="stat-info">
+                <span class="stat-value">{{ total_count }}</span>
+                <span class="stat-label">Total Reports</span>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon icon-new">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </div>
+            <div class="stat-info">
+                <span class="stat-value">{{ new_count }}</span>
+                <span class="stat-label">New Reports</span>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon icon-progress">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+            </div>
+            <div class="stat-info">
+                <span class="stat-value">{{ in_progress_count }}</span>
+                <span class="stat-label">In Progress</span>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon icon-resolved">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+            <div class="stat-info">
+                <span class="stat-value">{{ resolved_count }}</span>
+                <span class="stat-label">Resolved</span>
+            </div>
+        </div>
+
+        <div class="stat-card card-critical">
+            <div class="stat-icon icon-critical">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
+            <div class="stat-info">
+                <span class="stat-value">{{ critical_count }}</span>
+                <span class="stat-label">Critical Hazards</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Map View Card -->
+    <div class="card map-dashboard-card">
+        <div class="card-header">
+            <div class="flex-header-title">
+                <h2>Interactive Map Dispatch</h2>
+                <span class="sub-badge">Leaflet GIS</span>
+            </div>
+            <div class="map-legend">
+                <span class="legend-item"><span class="legend-dot dot-critical"></span> Critical</span>
+                <span class="legend-item"><span class="legend-dot dot-new"></span> New</span>
+                <span class="legend-item"><span class="legend-dot dot-progress"></span> In Progress</span>
+                <span class="legend-item"><span class="legend-dot dot-resolved"></span> Resolved</span>
+            </div>
+        </div>
+        <div id="admin-map" class="map-container admin-map-height"></div>
+    </div>
+
+    <!-- Filter & Table Toolbar Card -->
+    <div class="card table-card">
+        <div class="filter-toolbar">
+            <form action="{{ url_for('admin.dashboard') }}" method="GET" class="filter-form">
+                <div class="filter-group">
+                    <label class="filter-label">Search</label>
+                    <input type="text" name="search" class="form-control form-control-sm" placeholder="Search keywords..." value="{{ search_query }}">
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Status</label>
+                    <select name="status" class="form-control form-control-sm" onchange="this.form.submit()">
+                        <option value="all" {% if selected_status == 'all' %}selected{% endif %}>All Statuses</option>
+                        {% for s in statuses %}
+                            <option value="{{ s }}" {% if selected_status == s %}selected{% endif %}>{{ s }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Category</label>
+                    <select name="category" class="form-control form-control-sm" onchange="this.form.submit()">
+                        <option value="all" {% if selected_category == 'all' %}selected{% endif %}>All Categories</option>
+                        {% for c in categories %}
+                            <option value="{{ c }}" {% if selected_category == c %}selected{% endif %}>{{ c }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Priority</label>
+                    <select name="priority" class="form-control form-control-sm" onchange="this.form.submit()">
+                        <option value="all" {% if selected_priority == 'all' %}selected{% endif %}>All Priorities</option>
+                        {% for p in priorities %}
+                            <option value="{{ p }}" {% if selected_priority == p %}selected{% endif %}>{{ p }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="filter-group filter-actions">
+                    <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+                    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-ghost btn-sm">Reset</a>
+                </div>
+            </form>
+        </div>
+
+        <!-- Issue Data Table -->
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width: 70px;">ID</th>
+                        <th style="width: 80px;">Photo</th>
+                        <th>Category & AI Summary</th>
+                        <th style="width: 110px;">Priority</th>
+                        <th style="width: 160px;">Action Status</th>
+                        <th>Location</th>
+                        <th style="width: 140px;">Reported</th>
+                        <th style="width: 80px;">View</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if issues %}
+                        {% for issue in issues %}
+                            <tr class="table-row {% if issue.priority == 'Critical' %}row-critical{% endif %}">
+                                <td>
+                                    <span class="issue-id">#{{ issue.id }}</span>
+                                    {% if issue.is_out_of_bounds %}
+                                        <span class="badge-out-bounds" title="Outside municipal service bounds">Out</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="table-thumb-container">
+                                        {% if issue.image_filename %}
+                                            <img src="{{ url_for('static', filename='uploads/' + issue.image_filename) }}" alt="Issue {{ issue.id }}" class="table-thumb">
+                                        {% else %}
+                                            <div class="table-thumb-placeholder">
+                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="issue-category-tag">{{ issue.category }}</div>
+                                    <div class="issue-summary-text">{{ issue.summary }}</div>
+                                    {% set fraud_info = issue.to_dict().ai_fraud_analysis %}
+                                    {% if fraud_info %}
+                                        <div style="margin-top: 4px;">
+                                            <span class="pill-priority {{ fraud_info.badge_class }}" style="font-size: 0.7rem; padding: 2px 6px;" title="{{ fraud_info.reasoning }}">
+                                                🔍 {{ fraud_info.status_label }} ({{ fraud_info.confidence_score }}%)
+                                            </span>
+                                        </div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="pill-priority pill-priority-{{ issue.priority.lower() }}">
+                                        {{ issue.priority }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <!-- Inline Status Change Form -->
+                                    <form action="{{ url_for('admin.update_status', issue_id=issue.id) }}" method="POST" class="inline-status-form">
+                                        <select name="status" class="status-select select-{{ issue.status.lower().replace(' ', '-') }}" onchange="this.form.submit()">
+                                            {% for s in statuses %}
+                                                <option value="{{ s }}" {% if issue.status == s %}selected{% endif %}>{{ s }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </form>
+                                </td>
+                                <td>
+                                    <span class="address-text">{{ issue.address or 'Coordinates provided' }}</span>
+                                </td>
+                                <td>
+                                    <span class="timestamp-text">{{ issue.created_at.strftime('%b %d, %H:%M') if issue.created_at else '' }}</span>
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('admin.issue_detail', issue_id=issue.id) }}" class="btn btn-icon" title="View Full Detail">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="8" class="empty-state">
+                                <p>No issues found matching the selected filters.</p>
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/map_admin.js') }}"></script>
+{% endblock %}

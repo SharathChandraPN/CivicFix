@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}CivicFix — AI & Map Powered Municipal Portal{% endblock %}
+
+{% block content %}
+<div class="page-container flex-center">
+    <!-- Hero Section with Official CivicFix Brand Showcase -->
+    <div class="hero-section text-center landing-hero">
+        <div class="hero-logo-container">
+            <img src="{{ url_for('static', filename='images/civicfix_logo.jpg') }}" alt="CivicFix Official Logo" class="hero-logo-img">
+        </div>
+        <div class="tagline-pill">TOGETHER. REPORT. RESOLVE. IMPROVE.</div>
+        <h1 class="hero-title">Connecting Residents. Empowering Administration.</h1>
+        <p class="hero-subtitle">Generative AI triage and real-time GIS map dispatch connecting residents directly with municipal operations.</p>
+        <span class="role-select-badge">Please select your portal to enter</span>
+    </div>
+
+    <!-- Role Selection Cards Grid -->
+    <div class="role-selection-grid">
+        <!-- Resident Portal Card -->
+        <div class="card role-card card-resident-role">
+            <div class="card-banner-wrapper">
+                <img src="{{ url_for('static', filename='images/resident_portal_banner.png') }}" alt="Citizen Resident Portal" class="card-banner-img">
+                <div class="card-banner-overlay"></div>
+                <div class="role-icon icon-resident">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </div>
+            </div>
+
+            <div class="role-card-body">
+                <h2>Citizen Resident Portal</h2>
+                <p class="role-desc">For citizens and local residents. Report civic issues with photos, interactive map pins, and descriptions. No official ID proof required.</p>
+                
+                <div class="role-features">
+                    <div class="role-check-item">
+                        <span class="check-icon">✓</span>
+                        <span>Quick & Simple Account Creation</span>
+                    </div>
+                    <div class="role-check-item">
+                        <span class="check-icon">✓</span>
+                        <span>Instant AI Categorization & Triage</span>
+                    </div>
+                    <div class="role-check-item">
+                        <span class="check-icon">✓</span>
+                        <span>Interactive Leaflet GPS Pin Dropper</span>
+                    </div>
+                </div>
+
+                <div class="role-actions">
+                    <a href="{{ url_for('auth.resident_login') }}" class="btn btn-primary btn-block btn-lg">
+                        Login as Resident
+                    </a>
+                    <a href="{{ url_for('auth.resident_register') }}" class="btn btn-ghost btn-block">
+                        Create Resident Account
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Municipal Admin Portal Card -->
+        <div class="card role-card card-admin-role">
+            <div class="card-banner-wrapper">
+                <img src="{{ url_for('static', filename='images/admin_portal_banner.png') }}" alt="Municipal Administrator Portal" class="card-banner-img">
+                <div class="card-banner-overlay overlay-admin"></div>
+                <div class="role-icon icon-admin">
+                    <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </div>
+            </div>
+
+            <div class="role-card-body">
+                <h2>Municipal Administrator Portal</h2>
+                <p class="role-desc">For city officials, dispatch operators, and municipal engineers. Triage reports, manage priority levels, and track status resolutions.</p>
+                
+                <div class="role-features">
+                    <div class="role-check-item">
+                        <span class="check-icon check-admin">✓</span>
+                        <span>Authorized Govt ID Verification</span>
+                    </div>
+                    <div class="role-check-item">
+                        <span class="check-icon check-admin">✓</span>
+                        <span>Real-Time GIS Map Operations Center</span>
+                    </div>
+                    <div class="role-check-item">
+                        <span class="check-icon check-admin">✓</span>
+                        <span>Hazard Auto-Escalation Triage</span>
+                    </div>
+                </div>
+
+                <div class="role-actions">
+                    <a href="{{ url_for('auth.admin_login') }}" class="btn btn-primary btn-block btn-lg btn-admin-color">
+                        Login as Administrator
+                    </a>
+                    <a href="{{ url_for('auth.admin_register') }}" class="btn btn-ghost btn-block">
+                        Register Official Admin ID
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
