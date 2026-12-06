@@ -47,12 +47,21 @@
                 </div>
 
                 <div class="role-actions">
-                    <a href="{{ url_for('auth.resident_login') }}" class="btn btn-primary btn-block btn-lg">
-                        Login as Resident
-                    </a>
-                    <a href="{{ url_for('auth.resident_register') }}" class="btn btn-ghost btn-block">
-                        Create Resident Account
-                    </a>
+                    {% if session.get('user_role') == 'resident' %}
+                        <a href="{{ url_for('resident.dashboard') }}" class="btn btn-primary btn-block btn-lg">
+                            Open Resident Dashboard
+                        </a>
+                        <a href="{{ url_for('resident.report_page') }}" class="btn btn-ghost btn-block">
+                            Report a New Issue
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('auth.resident_login') }}" class="btn btn-primary btn-block btn-lg">
+                            Login as Resident
+                        </a>
+                        <a href="{{ url_for('auth.resident_register') }}" class="btn btn-ghost btn-block">
+                            Create Resident Account
+                        </a>
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -87,12 +96,18 @@
                 </div>
 
                 <div class="role-actions">
-                    <a href="{{ url_for('auth.admin_login') }}" class="btn btn-primary btn-block btn-lg btn-admin-color">
-                        Login as Administrator
-                    </a>
-                    <a href="{{ url_for('auth.admin_register') }}" class="btn btn-ghost btn-block">
-                        Register Official Admin ID
-                    </a>
+                    {% if session.get('user_role') == 'admin' %}
+                        <a href="{{ url_for('admin.dashboard') }}" class="btn btn-primary btn-block btn-lg btn-admin-color">
+                            Open Admin Dashboard
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('auth.admin_login') }}" class="btn btn-primary btn-block btn-lg btn-admin-color">
+                            Login as Administrator
+                        </a>
+                        <a href="{{ url_for('auth.admin_register') }}" class="btn btn-ghost btn-block">
+                            Register Official Admin ID
+                        </a>
+                    {% endif %}
                 </div>
             </div>
         </div>

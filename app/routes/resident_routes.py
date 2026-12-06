@@ -1,17 +1,82 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app
+from functools import wraps
+from flask import Blueprint, render_template, request, redirect, url_for, flash, current_app, session
 from app.extensions import db
-from app.models import Issue
+from app.models import Issue, User
 from app.services.ai_service import enrich_report
 from app.services.file_service import save_upload_file
 
 resident_bp = Blueprint('resident', __name__)
 
+def resident_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if session.get('user_role') != 'resident':
+            flash('Citizen Resident login required to access the Resident Dashboard.', 'error')
+            return redirect(url_for('auth.resident_login'))
+        return f(*args, **kwargs)
+    return decorated_function
+
 def check_out_of_bounds(lat: float, lng: float) -> bool:
     # All global locations are valid for reporting
     return False
 
-@resident_bp.route('/')
+@resident_bp.route('/resident/', methods=['GET'])
+@resident_bp.route('/resident/dashboard', methods=['GET'])
+@resident_required
+def dashboard():
+    user = db.session.get(User, session.get('user_id'))
+    if not user:
+        session.clear()
+        flash('Session expired. Please log in again.', 'error')
+        return redirect(url_for('auth.resident_login'))
+
+    status_filter = request.args.get('status', 'all')
+    category_filter = request.args.get('category', 'all')
+    search_query = request.args.get('search', '').strip()
+
+    base_query = Issue.query.filter_by(user_id=user.id)
+    query = base_query
+
+    if status_filter and status_filter != 'all':
+        query = query.filter(Issue.status == status_filter)
+
+    if category_filter and category_filter != 'all':
+        query = query.filter(Issue.category == category_filter)
+
+    if search_query:
+        query = query.filter(
+            (Issue.description.ilike(f"%{search_query}%")) |
+            (Issue.summary.ilike(f"%{search_query}%")) |
+            (Issue.address.ilike(f"%{search_query}%"))
+        )
+
+    issues = query.order_by(Issue.created_at.desc()).all()
+
+    total_count = base_query.count()
+    new_count = base_query.filter_by(status='New').count()
+    in_progress_count = base_query.filter(Issue.status.in_(['Acknowledged', 'In Progress'])).count()
+    resolved_count = base_query.filter_by(status='Resolved').count()
+
+    session['user_coins'] = user.civic_coins or 0
+
+    return render_template(
+        'resident_dashboard.html',
+        user=user,
+        issues=issues,
+        issues_data=[issue.to_dict() for issue in issues],
+        total_count=total_count,
+        new_count=new_count,
+        in_progress_count=in_progress_count,
+        resolved_count=resolved_count,
+        categories=current_app.config.get('CATEGORIES', []),
+        statuses=current_app.config.get('STATUSES', []),
+        selected_status=status_filter,
+        selected_category=category_filter,
+        search_query=search_query
+    )
+
 @resident_bp.route('/report', methods=['GET'])
+@resident_required
 def report_page():
     return render_template(
         'resident_form.html',
@@ -20,6 +85,7 @@ def report_page():
     )
 
 @resident_bp.route('/report', methods=['POST'])
+@resident_required
 def submit_report():
     description = request.form.get('description', '').strip()
     if not description:
@@ -48,8 +114,6 @@ def submit_report():
     # Perform AI Enrichment (with automatic fallback resilience)
     ai_result = enrich_report(description)
 
-    from flask import session
-    from app.models import User
     user_id = session.get('user_id') if session.get('user_role') == 'resident' else None
 
     # Save Issue to database

@@ -6,12 +6,18 @@ auth_bp = Blueprint('auth', __name__)
 
 @auth_bp.route('/', methods=['GET'])
 def landing():
-    return render_template('landing_role_select.html')
+    if session.get('user_role') == 'admin':
+        return redirect(url_for('admin.dashboard'))
+    if session.get('user_role') == 'resident':
+        return redirect(url_for('resident.dashboard'))
+    return redirect(url_for('auth.resident_login'))
 
 # --- RESIDENT AUTHENTICATION ---
 
 @auth_bp.route('/login/resident', methods=['GET', 'POST'])
 def resident_login():
+    if session.get('user_role') == 'resident' and session.get('user_id'):
+        return redirect(url_for('resident.dashboard'))
     if request.method == 'POST':
         email = request.form.get('email', '').strip().lower()
         password = request.form.get('password', '').strip()
@@ -22,8 +28,9 @@ def resident_login():
             session['user_name'] = user.name
             session['user_email'] = user.email
             session['user_role'] = 'resident'
+            session['user_coins'] = user.civic_coins or 0
             flash(f'Welcome back, {user.name}!', 'success')
-            return redirect(url_for('resident.report_page'))
+            return redirect(url_for('resident.dashboard'))
         else:
             flash('Invalid resident email or password.', 'error')
 
@@ -60,6 +67,8 @@ def resident_register():
 
 @auth_bp.route('/login/admin', methods=['GET', 'POST'])
 def admin_login():
+    if session.get('user_role') == 'admin' and session.get('user_id'):
+        return redirect(url_for('admin.dashboard'))
     if request.method == 'POST':
         email = request.form.get('email', '').strip().lower()
         password = request.form.get('password', '').strip()
@@ -249,6 +258,9 @@ def claim_reward():
 
 @auth_bp.route('/logout')
 def logout():
+    role = session.get('user_role')
     session.clear()
     flash('Logged out successfully.', 'info')
-    return redirect(url_for('auth.landing'))
+    if role == 'admin':
+        return redirect(url_for('auth.admin_login'))
+    return redirect(url_for('auth.resident_login'))

@@ -1,10 +1,13 @@
-from flask import Blueprint, render_template, request, current_app
+from flask import Blueprint, render_template, request, current_app, session, redirect, url_for, flash
 from app.models import Issue
 
 public_bp = Blueprint('public', __name__)
 
 @public_bp.route('/feed', methods=['GET'])
 def community_feed():
+    if 'user_id' not in session:
+        flash('Please log in to view the Community Feed.', 'error')
+        return redirect(url_for('auth.resident_login'))
     status_filter = request.args.get('status', 'all')
     category_filter = request.args.get('category', 'all')
 

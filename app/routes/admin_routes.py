@@ -15,6 +15,10 @@ def admin_required(f):
         return f(*args, **kwargs)
     return decorated_function
 
+@admin_bp.route('/login', methods=['GET'])
+def login_redirect():
+    return redirect(url_for('auth.admin_login'))
+
 @admin_bp.route('/', methods=['GET'])
 @admin_bp.route('/dashboard', methods=['GET'])
 @admin_required

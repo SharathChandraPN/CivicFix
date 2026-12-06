@@ -72,6 +72,7 @@ def seed_database():
 
         synthetic_issues = [
             {
+                "user_id": resident_user.id,
                 "description": "DANGEROUS HAZARD: Exposed live high-voltage electric wire snapped and hanging low right next to the primary school entry gate. Immediate risk of electrocution!",
                 "category": "Public Safety",
                 "priority": "Critical",
@@ -83,141 +84,12 @@ def seed_database():
                 "image_filename": "wire_demo.svg",
                 "is_out_of_bounds": False,
                 "created_at": now - timedelta(hours=1)
-            },
-            {
-                "description": "Massive deep pothole crater in the center lane of 80 Feet Road. Multiple two-wheelers have skidded and damaged suspensions. Needs immediate asphalt patching.",
-                "category": "Roads & Potholes",
-                "priority": "High",
-                "status": "In Progress",
-                "summary": "Deep asphalt crater on 80 Feet Road causing vehicle skids.",
-                "latitude": 12.9345,
-                "longitude": 77.6101,
-                "address": "4th Block, Koramangala, Bengaluru",
-                "image_filename": "pothole_demo.svg",
-                "is_out_of_bounds": False,
-                "created_at": now - timedelta(hours=3)
-            },
-            {
-                "description": "Severe garbage dump buildup spilling onto pedestrian sidewalk outside Metro station. Unbearable stench and breeding ground for mosquitoes.",
-                "category": "Garbage & Sanitation",
-                "priority": "High",
-                "status": "New",
-                "summary": "Uncollected commercial waste overflow spilling onto sidewalk.",
-                "latitude": 12.9756,
-                "longitude": 77.6067,
-                "address": "MG Road Metro Station Exit 2, Bengaluru",
-                "image_filename": "garbage_demo.svg",
-                "is_out_of_bounds": False,
-                "created_at": now - timedelta(hours=5)
-            },
-            {
-                "description": "Main drinking water pipeline burst creating heavy street flooding and severe loss of clean drinking water for past 12 hours.",
-                "category": "Water & Drainage",
-                "priority": "Critical",
-                "status": "Acknowledged",
-                "summary": "Main water pipeline burst flooding 11th Main road.",
-                "latitude": 12.9250,
-                "longitude": 77.5938,
-                "address": "11th Main, 4th T Block, Jayanagar, Bengaluru",
-                "image_filename": "water_leak_demo.svg",
-                "is_out_of_bounds": False,
-                "created_at": now - timedelta(hours=7)
-            },
-            {
-                "description": "Four consecutive street lights non-functional along the residential stretch. Entire street is pitch dark creating safety risk for night commuters.",
-                "category": "Street Lighting",
-                "priority": "Medium",
-                "status": "New",
-                "summary": "Four broken LED streetlights resulting in dark residential corridor.",
-                "latitude": 12.9116,
-                "longitude": 77.6389,
-                "address": "27th Main Road, Sector 1, HSR Layout, Bengaluru",
-                "image_filename": "streetlight_demo.svg",
-                "is_out_of_bounds": False,
-                "created_at": now - timedelta(hours=10)
-            },
-            {
-                "description": "Large fallen tree branch blocking the left lane of ITPB Main Road near SAP labs entrance following last night's heavy wind storm.",
-                "category": "Parks & Environment",
-                "priority": "High",
-                "status": "In Progress",
-                "summary": "Storm-damaged tree branch obstructing traffic near ITPL.",
-                "latitude": 12.9852,
-                "longitude": 77.7289,
-                "address": "ITPB Main Road, Whitefield, Bengaluru",
-                "image_filename": "pothole_demo.svg",
-                "is_out_of_bounds": False,
-                "created_at": now - timedelta(hours=14)
-            },
-            {
-                "description": "Stormwater drain cover broken leaving a 2-foot open hole on the walkway near the bus shelter. High risk for pedestrians at night.",
-                "category": "Water & Drainage",
-                "priority": "Critical",
-                "status": "Acknowledged",
-                "summary": "Broken stormwater drain concrete slab creating pedestrian hazard.",
-                "latitude": 13.0358,
-                "longitude": 77.5970,
-                "address": "Hebbal Flyover Bus Stop, Bengaluru",
-                "image_filename": "wire_demo.svg",
-                "is_out_of_bounds": False,
-                "created_at": now - timedelta(hours=18)
-            },
-            {
-                "description": "Overflowing public park dustbin. Plastics and food wrappers scattered across the green lawn after weekend crowd.",
-                "category": "Parks & Environment",
-                "priority": "Low",
-                "status": "Resolved",
-                "summary": "Litter clearance required at neighborhood park.",
-                "latitude": 12.9280,
-                "longitude": 77.5830,
-                "address": "Madhavan Park, Jayanagar 3rd Block, Bengaluru",
-                "image_filename": "garbage_demo.svg",
-                "is_out_of_bounds": False,
-                "created_at": now - timedelta(days=1)
-            },
-            {
-                "description": "Damaged speed breaker with protruding iron rebar. Vehicles hitting it suffer tire punctures.",
-                "category": "Roads & Potholes",
-                "priority": "High",
-                "status": "Resolved",
-                "summary": "Protruding steel rebar on damaged speed breaker.",
-                "latitude": 12.9698,
-                "longitude": 77.7500,
-                "address": "Inner Ring Road, Domlur, Bengaluru",
-                "image_filename": "pothole_demo.svg",
-                "is_out_of_bounds": False,
-                "created_at": now - timedelta(days=2)
-            },
-            {
-                "description": "Public park bench broken and wooden slats splintered.",
-                "category": "Parks & Environment",
-                "priority": "Low",
-                "status": "New",
-                "summary": "Damaged park bench requiring timber replacement.",
-                "latitude": 12.9600,
-                "longitude": 77.6400,
-                "address": "Indiranagar Defence Colony Park, Bengaluru",
-                "image_filename": None,
-                "is_out_of_bounds": False,
-                "created_at": now - timedelta(days=2, hours=4)
-            },
-            {
-                "description": "Out of jurisdiction report test: Road crack reported near Electronic City phase 2 border.",
-                "category": "Roads & Potholes",
-                "priority": "Medium",
-                "status": "New",
-                "summary": "Minor road crack out of central municipal service zone.",
-                "latitude": 12.7200, # Outside service boundary
-                "longitude": 77.8500,
-                "address": "Hosur Road Junction, Border Zone",
-                "image_filename": None,
-                "is_out_of_bounds": True,
-                "created_at": now - timedelta(days=3)
             }
         ]
 
         for item in synthetic_issues:
             issue = Issue(
+                user_id=item["user_id"],
                 description=item["description"],
                 category=item["category"],
                 priority=item["priority"],

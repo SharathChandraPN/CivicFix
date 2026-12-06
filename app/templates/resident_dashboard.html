@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+
+{% block title %}Citizen Resident Dashboard — CivicFix{% endblock %}
+
+{% block content %}
+<div class="page-container flex-page">
+    <div class="admin-header">
+        <div>
+            <h1 class="page-title">Citizen Resident Dashboard</h1>
+            <p class="page-subtitle">Track your submitted civic reports, live municipal status updates, and Civic Impact Coins.</p>
+        </div>
+        <div class="admin-header-actions" style="display: flex; gap: 10px; align-items: center;">
+            <a href="{{ url_for('auth.profile') }}" class="btn btn-secondary btn-sm">
+                🎁 Rewards & Profile
+            </a>
+            <a href="{{ url_for('resident.report_page') }}" class="btn btn-primary btn-sm">
+                + Report New Issue
+            </a>
+        </div>
+    </div>
+
+    <!-- Resident Stats Row -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-icon icon-total">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+            </div>
+            <div class="stat-info">
+                <span class="stat-value">{{ total_count }}</span>
+                <span class="stat-label">My Total Reports</span>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon icon-new">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </div>
+            <div class="stat-info">
+                <span class="stat-value">{{ new_count }}</span>
+                <span class="stat-label">New / Pending</span>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon icon-progress">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+            </div>
+            <div class="stat-info">
+                <span class="stat-value">{{ in_progress_count }}</span>
+                <span class="stat-label">In Progress</span>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon icon-resolved">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+            <div class="stat-info">
+                <span class="stat-value">{{ resolved_count }}</span>
+                <span class="stat-label">Resolved</span>
+            </div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-icon" style="background-color: rgba(234, 179, 8, 0.15); color: #eab308;">
+                <span style="font-size: 1.3rem;">🪙</span>
+            </div>
+            <div class="stat-info">
+                <span class="stat-value">{{ user.civic_coins or 0 }}</span>
+                <span class="stat-label">{{ user.civic_level.icon }} {{ user.civic_level.title }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Resident Map View Card -->
+    <div class="card map-dashboard-card">
+        <div class="card-header">
+            <div class="flex-header-title">
+                <h2>My Reported Issues Map</h2>
+                <span class="sub-badge">Personal Tracker</span>
+            </div>
+            <div class="map-legend">
+                <span class="legend-item"><span class="legend-dot dot-new"></span> New</span>
+                <span class="legend-item"><span class="legend-dot dot-progress"></span> In Progress</span>
+                <span class="legend-item"><span class="legend-dot dot-resolved"></span> Resolved</span>
+            </div>
+        </div>
+        <div id="resident-dashboard-map" class="map-container admin-map-height"></div>
+    </div>
+
+    <!-- Filter & Table Toolbar Card -->
+    <div class="card table-card">
+        <div class="filter-toolbar">
+            <form action="{{ url_for('resident.dashboard') }}" method="GET" class="filter-form">
+                <div class="filter-group">
+                    <label class="filter-label">Search</label>
+                    <input type="text" name="search" class="form-control form-control-sm" placeholder="Search my reports..." value="{{ search_query }}">
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Status</label>
+                    <select name="status" class="form-control form-control-sm" onchange="this.form.submit()">
+                        <option value="all" {% if selected_status == 'all' %}selected{% endif %}>All Statuses</option>
+                        {% for s in statuses %}
+                            <option value="{{ s }}" {% if selected_status == s %}selected{% endif %}>{{ s }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="filter-group">
+                    <label class="filter-label">Category</label>
+                    <select name="category" class="form-control form-control-sm" onchange="this.form.submit()">
+                        <option value="all" {% if selected_category == 'all' %}selected{% endif %}>All Categories</option>
+                        {% for c in categories %}
+                            <option value="{{ c }}" {% if selected_category == c %}selected{% endif %}>{{ c }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="filter-group filter-actions">
+                    <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+                    <a href="{{ url_for('resident.dashboard') }}" class="btn btn-ghost btn-sm">Reset</a>
+                </div>
+            </form>
+        </div>
+
+        <!-- Resident Issues Table -->
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width: 70px;">ID</th>
+                        <th style="width: 80px;">Photo</th>
+                        <th>Category & AI Summary</th>
+                        <th style="width: 110px;">Priority</th>
+                        <th style="width: 130px;">Status</th>
+                        <th>Location</th>
+                        <th style="width: 140px;">Reported On</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if issues %}
+                        {% for issue in issues %}
+                            <tr class="table-row">
+                                <td><span class="issue-id">#{{ issue.id }}</span></td>
+                                <td>
+                                    <div class="table-thumb-container">
+                                        {% if issue.image_filename %}
+                                            <img src="{{ url_for('static', filename='uploads/' + issue.image_filename) }}" alt="Issue {{ issue.id }}" class="table-thumb">
+                                        {% else %}
+                                            <div class="table-thumb-placeholder">
+                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="issue-category-tag">{{ issue.category }}</div>
+                                    <div class="issue-summary-text">{{ issue.summary }}</div>
+                                </td>
+                                <td>
+                                    <span class="pill-priority pill-priority-{{ issue.priority.lower() }}">{{ issue.priority }}</span>
+                                </td>
+                                <td>
+                                    <span class="status-badge status-{{ issue.status.lower().replace(' ', '-') }}">{{ issue.status }}</span>
+                                </td>
+                                <td><span class="address-text">{{ issue.address or 'Coordinates logged' }}</span></td>
+                                <td><span class="timestamp-text">{{ issue.created_at.strftime('%b %d, %Y') if issue.created_at else '' }}</span></td>
+                            </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="7" class="empty-state">
+                                <p>No reports found. <a href="{{ url_for('resident.report_page') }}">Submit a civic issue report!</a></p>
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const mapEl = document.getElementById("resident-dashboard-map");
+    if (!mapEl) return;
+
+    const map = L.map('resident-dashboard-map').setView([12.9716, 77.5946], 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    const issues = {{ issues_data | tojson | safe }};
+    if (!issues || issues.length === 0) return;
+
+    const bounds = L.latLngBounds();
+
+    function getStatusColor(status) {
+        if (status === 'Resolved') return '#10b981';
+        if (status === 'In Progress' || status === 'Acknowledged') return '#f59e0b';
+        return '#38bdf8';
+    }
+
+    issues.forEach(issue => {
+        if (issue.latitude && issue.longitude) {
+            const color = getStatusColor(issue.status);
+            const icon = L.divIcon({
+                html: `<div style="width: 18px; height: 18px; background-color: ${color}; border: 3px solid #ffffff; border-radius: 50%; box-shadow: 0 2px 6px rgba(0,0,0,0.4);"></div>`,
+                className: 'custom-map-pin',
+                iconSize: [18, 18],
+                iconAnchor: [9, 9]
+            });
+
+            const marker = L.marker([issue.latitude, issue.longitude], { icon: icon });
+            const popupContent = `
+                <div style="font-family: sans-serif; max-width: 210px; color: #0f172a;">
+                    <b style="color: #3b82f6;">#${issue.id} ${issue.category}</b>
+                    <p style="font-size: 0.85rem; margin: 6px 0; font-weight: 600;">${issue.summary}</p>
+                    <p style="font-size: 0.78rem; color: #64748b;">Status: <strong>${issue.status}</strong> | Priority: ${issue.priority}</p>
+                </div>
+            `;
+            marker.bindPopup(popupContent).addTo(map);
+            bounds.extend([issue.latitude, issue.longitude]);
+        }
+    });
+
+    if (bounds.isValid()) {
+        map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 });
+    }
+});
+</script>
+{% endblock %}
