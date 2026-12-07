@@ -5,6 +5,8 @@ document.addEventListener("DOMContentLoaded", function() {
 
     const latInput = document.getElementById("latitude");
     const lngInput = document.getElementById("longitude");
+    const gpsLatInput = document.getElementById("gps_latitude");
+    const gpsLngInput = document.getElementById("gps_longitude");
     const addressInput = document.getElementById("address");
     const coordsBadge = document.getElementById("location-coords-badge");
 
@@ -99,26 +101,54 @@ document.addEventListener("DOMContentLoaded", function() {
             });
     };
 
-    // Global GPS Location Function
+    function setCapturedGPS(lat, lng) {
+        if (gpsLatInput) gpsLatInput.value = lat.toFixed(6);
+        if (gpsLngInput) gpsLngInput.value = lng.toFixed(6);
+    }
+
+    function applyGPSPosition(userLat, userLng, popupLabel) {
+        map.setView([userLat, userLng], 16);
+        marker.setLatLng([userLat, userLng]);
+        setCapturedGPS(userLat, userLng);
+        updateCoordinates(userLat, userLng, true);
+        marker.bindPopup(popupLabel).openPopup();
+    }
+
+    // Automatically center map on current location on page load when permitted
+    if ("geolocation" in navigator) {
+        navigator.geolocation.getCurrentPosition(
+            function(position) {
+                applyGPSPosition(
+                    position.coords.latitude,
+                    position.coords.longitude,
+                    "<b>Your Current Location</b><br>Drag pin or click map to fine-tune."
+                );
+            },
+            function() {
+                // Silent fallback to default map center if denied/unavailable on load
+            },
+            { enableHighAccuracy: true, timeout: 6000, maximumAge: 60000 }
+        );
+    }
+
+    // Global GPS Location Function ("Add Current Location" button)
     window.locateUserGPS = function() {
         const gpsBtn = document.getElementById("btn-gps");
+        const defaultBtnHtml = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 10 10"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg> Add Current Location`;
 
         if ("geolocation" in navigator) {
-            if (gpsBtn) gpsBtn.innerHTML = "Locating GPS...";
+            if (gpsBtn) gpsBtn.innerHTML = "Locating...";
 
             navigator.geolocation.getCurrentPosition(
                 function(position) {
-                    const userLat = position.coords.latitude;
-                    const userLng = position.coords.longitude;
-
-                    map.setView([userLat, userLng], 16);
-                    marker.setLatLng([userLat, userLng]);
-                    updateCoordinates(userLat, userLng, true);
-
-                    marker.bindPopup("<b>Your Current GPS Location</b>").openPopup();
+                    applyGPSPosition(
+                        position.coords.latitude,
+                        position.coords.longitude,
+                        "<b>Current Location Added</b>"
+                    );
 
                     if (gpsBtn) {
-                        gpsBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 10 10"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg> GPS Active`;
+                        gpsBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg> Current Location Added`;
                     }
                 },
                 function(error) {
@@ -132,7 +162,7 @@ document.addEventListener("DOMContentLoaded", function() {
                     }
                     alert(errMsg);
 
-                    if (gpsBtn) gpsBtn.innerHTML = `Use My GPS`;
+                    if (gpsBtn) gpsBtn.innerHTML = defaultBtnHtml;
                 },
                 { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
             );

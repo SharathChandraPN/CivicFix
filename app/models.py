@@ -63,6 +63,24 @@ class Issue(db.Model):
     image_filename = db.Column(db.String(255), nullable=True)
     is_out_of_bounds = db.Column(db.Boolean, nullable=False, default=False)
     ai_fraud_analysis = db.Column(db.Text, nullable=True)  # Stores JSON analysis of fraud audit
+
+    # AI-Powered Photo Verification System fields
+    evidence_id = db.Column(db.String(64), nullable=True)
+    photo_phash = db.Column(db.String(64), nullable=True)
+    is_live_capture = db.Column(db.Boolean, nullable=False, default=False)
+    gps_latitude = db.Column(db.Float, nullable=True)
+    gps_longitude = db.Column(db.Float, nullable=True)
+    photo_verification_json = db.Column(db.Text, nullable=True)
+    evidence_risk_level = db.Column(db.String(20), nullable=True)  # LOW RISK, MEDIUM RISK, HIGH RISK
+    evidence_review_status = db.Column(db.String(20), nullable=False, default="Pending Review")
+    evidence_review_reason = db.Column(db.Text, nullable=True)
+    evidence_reviewed_by = db.Column(db.String(100), nullable=True)
+    evidence_reviewed_at = db.Column(db.DateTime, nullable=True)
+
+    # Civic Coin reward tracking (awarded only after admin resolves the issue)
+    coins_awarded = db.Column(db.Boolean, nullable=False, default=False)
+    coins_awarded_amount = db.Column(db.Integer, nullable=True)
+    coins_awarded_at = db.Column(db.DateTime, nullable=True)
     
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
     updated_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
@@ -75,6 +93,13 @@ class Issue(db.Model):
                 fraud_data = json.loads(self.ai_fraud_analysis)
             except Exception:
                 fraud_data = None
+
+        verification_data = None
+        if self.photo_verification_json:
+            try:
+                verification_data = json.loads(self.photo_verification_json)
+            except Exception:
+                verification_data = None
 
         return {
             "id": self.id,
@@ -92,6 +117,19 @@ class Issue(db.Model):
             "image_url": f"/static/uploads/{self.image_filename}" if self.image_filename else None,
             "is_out_of_bounds": self.is_out_of_bounds,
             "ai_fraud_analysis": fraud_data,
+            "evidence_id": self.evidence_id,
+            "photo_phash": self.photo_phash,
+            "is_live_capture": self.is_live_capture,
+            "gps_latitude": self.gps_latitude,
+            "gps_longitude": self.gps_longitude,
+            "photo_verification": verification_data,
+            "evidence_risk_level": self.evidence_risk_level,
+            "evidence_review_status": self.evidence_review_status,
+            "evidence_review_reason": self.evidence_review_reason,
+            "evidence_reviewed_by": self.evidence_reviewed_by,
+            "evidence_reviewed_at": self.evidence_reviewed_at.strftime("%Y-%m-%d %H:%M:%S") if self.evidence_reviewed_at else None,
+            "coins_awarded": self.coins_awarded,
+            "coins_awarded_amount": self.coins_awarded_amount,
             "created_at": self.created_at.strftime("%Y-%m-%d %H:%M:%S") if self.created_at else "",
             "updated_at": self.updated_at.strftime("%Y-%m-%d %H:%M:%S") if self.updated_at else ""
         }

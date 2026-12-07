@@ -157,6 +157,16 @@
                                 <td>
                                     <div class="issue-category-tag">{{ issue.category }}</div>
                                     <div class="issue-summary-text">{{ issue.summary }}</div>
+                                    {% if issue.evidence_risk_level %}
+                                        {% set rclass = 'low' if issue.evidence_risk_level == 'LOW RISK' else ('medium' if issue.evidence_risk_level == 'MEDIUM RISK' else 'high') %}
+                                        <div style="margin-top: 6px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                                            <span class="risk-badge risk-badge-{{ rclass }}" style="font-size: 0.68rem; padding: 2px 7px;">{{ issue.evidence_risk_level }}</span>
+                                            {% if issue.is_live_capture %}
+                                                <span class="live-capture-badge" style="font-size: 0.68rem; padding: 2px 7px;">📷 Live</span>
+                                            {% endif %}
+                                            <span style="font-size: 0.72rem; color: var(--text-muted);">Evidence: {{ issue.evidence_review_status }}{% if issue.evidence_review_reason %} ({{ issue.evidence_review_reason }}){% endif %}</span>
+                                        </div>
+                                    {% endif %}
                                 </td>
                                 <td>
                                     <span class="pill-priority pill-priority-{{ issue.priority.lower() }}">{{ issue.priority }}</span>

@@ -32,3 +32,18 @@ def save_upload_file(file_storage) -> str:
     file_storage.save(save_path)
     
     return unique_filename
+
+
+def delete_upload_file(filename: str) -> bool:
+    """Deletes an uploaded file from the local uploads folder if it exists."""
+    if not filename:
+        return False
+    upload_folder = current_app.config['UPLOAD_FOLDER']
+    file_path = os.path.join(upload_folder, filename)
+    try:
+        if os.path.exists(file_path):
+            os.remove(file_path)
+            return True
+    except OSError:
+        pass
+    return False

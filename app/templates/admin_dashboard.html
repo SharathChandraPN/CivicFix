@@ -67,6 +67,16 @@
                 <span class="stat-label">Critical Hazards</span>
             </div>
         </div>
+
+        <div class="stat-card">
+            <div class="stat-icon icon-critical">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <div class="stat-info">
+                <span class="stat-value">{{ high_risk_count or 0 }}</span>
+                <span class="stat-label">High-Risk Evidence</span>
+            </div>
+        </div>
     </div>
 
     <!-- Map View Card -->
@@ -125,6 +135,16 @@
                     </select>
                 </div>
 
+                <div class="filter-group">
+                    <label class="filter-label">Evidence Risk</label>
+                    <select name="risk" class="form-control form-control-sm" onchange="this.form.submit()">
+                        <option value="all" {% if selected_risk == 'all' %}selected{% endif %}>All Risk Levels</option>
+                        <option value="HIGH RISK" {% if selected_risk == 'HIGH RISK' %}selected{% endif %}>HIGH RISK</option>
+                        <option value="MEDIUM RISK" {% if selected_risk == 'MEDIUM RISK' %}selected{% endif %}>MEDIUM RISK</option>
+                        <option value="LOW RISK" {% if selected_risk == 'LOW RISK' %}selected{% endif %}>LOW RISK</option>
+                    </select>
+                </div>
+
                 <div class="filter-group filter-actions">
                     <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
                     <a href="{{ url_for('admin.dashboard') }}" class="btn btn-ghost btn-sm">Reset</a>
@@ -141,6 +161,7 @@
                         <th style="width: 80px;">Photo</th>
                         <th>Category & AI Summary</th>
                         <th style="width: 110px;">Priority</th>
+                        <th style="width: 170px;">Photo Verification</th>
                         <th style="width: 160px;">Action Status</th>
                         <th>Location</th>
                         <th style="width: 140px;">Reported</th>
@@ -186,6 +207,20 @@
                                     </span>
                                 </td>
                                 <td>
+                                    {% if issue.evidence_risk_level %}
+                                        {% set rclass = 'low' if issue.evidence_risk_level == 'LOW RISK' else ('medium' if issue.evidence_risk_level == 'MEDIUM RISK' else 'high') %}
+                                        <span class="risk-badge risk-badge-{{ rclass }}" style="font-size: 0.7rem; padding: 3px 8px;">{{ issue.evidence_risk_level }}</span>
+                                        <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 4px;">
+                                            {% if issue.is_live_capture %}📷 Live &middot; {% endif %}
+                                            {{ issue.evidence_review_status }}
+                                        </div>
+                                    {% elif issue.image_filename %}
+                                        <span style="font-size: 0.75rem; color: var(--text-muted);">Not audited yet</span>
+                                    {% else %}
+                                        <span style="font-size: 0.75rem; color: var(--text-muted);">No Photo</span>
+                                    {% endif %}
+                                </td>
+                                <td>
                                     <!-- Inline Status Change Form -->
                                     <form action="{{ url_for('admin.update_status', issue_id=issue.id) }}" method="POST" class="inline-status-form">
                                         <select name="status" class="status-select select-{{ issue.status.lower().replace(' ', '-') }}" onchange="this.form.submit()">
@@ -210,7 +245,7 @@
                         {% endfor %}
                     {% else %}
                         <tr>
-                            <td colspan="8" class="empty-state">
+                            <td colspan="9" class="empty-state">
                                 <p>No issues found matching the selected filters.</p>
                             </td>
                         </tr>

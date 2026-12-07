@@ -30,7 +30,16 @@
         <div class="detail-main">
             <!-- Photo Evidence Card -->
             <div class="card detail-section">
-                <h2>Photo Evidence</h2>
+                <div class="card-header">
+                    <h2>Photo Evidence</h2>
+                    {% if issue.image_filename %}
+                        <form action="{{ url_for('admin.verify_issue_photo', issue_id=issue.id) }}" method="POST" style="margin: 0;">
+                            <button type="submit" class="btn btn-secondary btn-sm">
+                                🛡️ {% if issue.photo_verification_json %}Re-run{% else %}Run{% endif %} Photo Verification
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
                 <div class="detail-photo-wrapper">
                     {% if issue.image_filename %}
                         <img src="{{ url_for('static', filename='uploads/' + issue.image_filename) }}" alt="Report #{{ issue.id }} Photo" class="detail-full-photo">
@@ -42,6 +51,162 @@
                     {% endif %}
                 </div>
             </div>
+
+            <!-- AI-Powered Photo Verification Report Card -->
+            {% set pv = issue.to_dict().photo_verification %}
+            {% set ai_photo_rejected = pv and (pv.ai_generated_detected or pv.photo_evidence_status == 'REJECTED') %}
+            {% if issue.image_filename %}
+            <div class="card detail-section verification-report-card">
+                <div class="card-header">
+                    <div class="flex-align-center gap-12">
+                        <h2>🛡️ AI-Powered Photo Verification</h2>
+                        {% if issue.is_live_capture %}
+                            <span class="live-capture-badge">📷 Live Evidence</span>
+                        {% endif %}
+                    </div>
+                    {% if pv %}
+                        {% set rclass = 'low' if pv.overall_risk == 'LOW RISK' else ('medium' if pv.overall_risk == 'MEDIUM RISK' else 'high') %}
+                        <div class="flex-align-center gap-12">
+                            <span class="risk-badge risk-badge-{{ rclass }}">{{ pv.overall_risk }} ({{ pv.risk_score }}/100)</span>
+                            {% if pv.ai_generated_detected %}
+                                <span class="risk-badge risk-badge-high">AI PHOTO REJECTED</span>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                {% if pv %}
+                    <p class="verification-item-desc" style="margin-bottom: 10px;">
+                        <strong>Evidence ID:</strong> <code>{{ pv.evidence_id }}</code> &nbsp;|&nbsp;
+                        <strong>pHash:</strong> <code>{{ pv.duplicate_detection.phash or 'N/A' }}</code> &nbsp;|&nbsp;
+                        <strong>Upload Timestamp:</strong> {{ pv.upload_timestamp }}
+                    </p>
+                    <p style="font-size: 0.9rem; margin-bottom: 10px;">{{ pv.summary_explanation }}</p>
+
+                    <div class="verification-grid">
+                        <div class="verification-item">
+                            <div class="verification-item-title">1. AI-Generated Image Detection</div>
+                            <div class="verification-item-value">
+                                {% if pv.ai_detection.ai_likelihood_percent is not none %}
+                                    {{ pv.ai_detection.ai_likelihood_percent }}% — {{ pv.ai_detection.status_label }}
+                                {% else %}
+                                    {{ pv.ai_detection.status_label }}
+                                {% endif %}
+                                {% if pv.ai_generated_detected %}
+                                    <div style="color: #ef4444; font-weight: 700; margin-top: 4px;">Not accepted as valid evidence</div>
+                                {% endif %}
+                            </div>
+                            <div class="verification-item-desc">
+                                <strong>Model:</strong> {{ pv.ai_detection.model_used }}<br>
+                                {{ pv.ai_detection.explanation }}
+                            </div>
+                        </div>
+
+                        <div class="verification-item">
+                            <div class="verification-item-title">2. Image Metadata & Freshness</div>
+                            <div class="verification-item-value">
+                                {{ pv.metadata_freshness.freshness_status.replace('_', ' ') }}
+                            </div>
+                            <div class="verification-item-desc">
+                                <strong>Original Capture:</strong> {{ pv.metadata_freshness.original_capture_date or 'Missing' }}<br>
+                                <strong>Device:</strong> {{ pv.metadata_freshness.camera_make or 'Unknown' }} {{ pv.metadata_freshness.camera_model or '' }}<br>
+                                <strong>Software:</strong> {{ pv.metadata_freshness.software or 'None recorded' }}<br>
+                                <strong>Extractor:</strong> {{ pv.metadata_freshness.extractor }}<br>
+                                {{ pv.metadata_freshness.explanation }}
+                            </div>
+                        </div>
+
+                        <div class="verification-item">
+                            <div class="verification-item-title">3. Duplicate Evidence (pHash)</div>
+                            <div class="verification-item-value">{{ pv.duplicate_detection.match_type.replace('_', ' ') }}</div>
+                            <div class="verification-item-desc">
+                                {{ pv.duplicate_detection.explanation }}
+                                {% if pv.duplicate_detection.matched_issues %}
+                                    <div style="margin-top: 6px;">
+                                        <strong>Matches:</strong>
+                                        {% for m in pv.duplicate_detection.matched_issues %}
+                                            <a href="{{ url_for('admin.issue_detail', issue_id=m.issue_id) }}">#{{ m.issue_id }} ({{ m.similarity_percent }}%)</a>{% if not loop.last %}, {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="verification-item">
+                            <div class="verification-item-title">4. OpenCV Manipulation Forensics</div>
+                            <div class="verification-item-value">
+                                {{ pv.manipulation_forensics.status.replace('_', ' ') }} (Score: {{ pv.manipulation_forensics.manipulation_score }}/100)
+                            </div>
+                            <div class="verification-item-desc">
+                                <strong>Resolution:</strong> {{ pv.manipulation_forensics.resolution or 'N/A' }} |
+                                <strong>ELA Mean:</strong> {{ pv.manipulation_forensics.ela_mean if pv.manipulation_forensics.ela_mean is not none else 'N/A' }}<br>
+                                {{ pv.manipulation_forensics.explanation }}
+                            </div>
+                        </div>
+
+                        <div class="verification-item">
+                            <div class="verification-item-title">5. GPS Location Consistency</div>
+                            <div class="verification-item-value">{{ pv.location_verification.status.replace('_', ' ') }}</div>
+                            <div class="verification-item-desc">
+                                {% if pv.location_verification.exif_to_reported_km is not none %}
+                                    <strong>EXIF ↔ Pin:</strong> {{ pv.location_verification.exif_to_reported_km }} km<br>
+                                {% endif %}
+                                {% if pv.location_verification.app_gps_to_reported_km is not none %}
+                                    <strong>Device GPS ↔ Pin:</strong> {{ pv.location_verification.app_gps_to_reported_km }} km<br>
+                                {% endif %}
+                                {{ pv.location_verification.explanation }}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="verification-indicators">
+                        <strong>Detected Indicators Breakdown:</strong>
+                        <ul>
+                            {% for item in pv.indicators %}
+                                <li>{{ item }}</li>
+                            {% endfor %}
+                        </ul>
+                        <p class="verification-disclaimer">{{ pv.ai_detection.disclaimer }}</p>
+                    </div>
+                {% else %}
+                    <p class="verification-item-desc">This report's photo has not been verified yet. Click <strong>"Run Photo Verification"</strong> above to inspect metadata, pHash duplicates, manipulation signals, and location consistency.</p>
+                {% endif %}
+
+                <!-- Administrator Evidence Decision Panel -->
+                <div class="evidence-review-box">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                        <strong>Administrator Evidence Decision</strong>
+                        <span class="status-badge {% if issue.evidence_review_status == 'Accepted' %}status-resolved{% elif issue.evidence_review_status == 'Rejected' %}status-new{% else %}status-in-progress{% endif %}">
+                            {{ issue.evidence_review_status }}
+                        </span>
+                    </div>
+
+                    {% if issue.evidence_review_reason %}
+                        <p class="verification-item-desc" style="margin-bottom: 12px;">
+                            <strong>Last Decision Reason:</strong> {{ issue.evidence_review_reason }}<br>
+                            <small>Reviewed by {{ issue.evidence_reviewed_by or 'Admin' }}{% if issue.evidence_reviewed_at %} at {{ issue.evidence_reviewed_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}{% endif %}</small>
+                        </p>
+                    {% endif %}
+
+                    {% if ai_photo_rejected %}
+                        <div style="background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.45); color: #ef4444; padding: 12px; border-radius: var(--radius-md); font-size: 0.9rem;">
+                            🚫 AI-generated photo evidence is automatically rejected and cannot be accepted. Ask the resident to submit a real camera-captured photo or continue without photo evidence.
+                        </div>
+                    {% else %}
+                        <form action="{{ url_for('admin.review_evidence', issue_id=issue.id) }}" method="POST">
+                            <div class="form-group">
+                                <label for="evidence-reason" class="form-label">Decision Reason <span class="required">*</span></label>
+                                <input type="text" id="evidence-reason" name="reason" class="form-control form-control-sm" placeholder="E.g., Live photo matches location & metadata, OR Duplicate/stale image rejected..." required>
+                            </div>
+                            <div style="display: flex; gap: 10px;">
+                                <button type="submit" name="decision" value="Accepted" class="btn btn-primary btn-sm">✓ Accept Evidence</button>
+                                <button type="submit" name="decision" value="Rejected" class="btn btn-remove-photo btn-sm">✕ Reject Evidence</button>
+                            </div>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
 
             <!-- AI Triage Analysis & Fraud Audit Card -->
             <div class="card detail-section ai-analysis-card">

@@ -43,8 +43,26 @@ def create_app(config_object=Config):
                     conn.execute(db.text("ALTER TABLE users ADD COLUMN claimed_rewards TEXT DEFAULT ''"))
 
                 issue_cols = [row[1] for row in conn.execute(db.text("PRAGMA table_info(issues)")).fetchall()]
-                if 'ai_fraud_analysis' not in issue_cols:
-                    conn.execute(db.text("ALTER TABLE issues ADD COLUMN ai_fraud_analysis TEXT"))
+                new_issue_columns = {
+                    'ai_fraud_analysis': 'TEXT',
+                    'evidence_id': 'VARCHAR(64)',
+                    'photo_phash': 'VARCHAR(64)',
+                    'is_live_capture': 'BOOLEAN DEFAULT 0',
+                    'gps_latitude': 'FLOAT',
+                    'gps_longitude': 'FLOAT',
+                    'photo_verification_json': 'TEXT',
+                    'evidence_risk_level': 'VARCHAR(20)',
+                    'evidence_review_status': "VARCHAR(20) DEFAULT 'Pending Review'",
+                    'evidence_review_reason': 'TEXT',
+                    'evidence_reviewed_by': 'VARCHAR(100)',
+                    'evidence_reviewed_at': 'DATETIME',
+                    'coins_awarded': 'BOOLEAN DEFAULT 0',
+                    'coins_awarded_amount': 'INTEGER',
+                    'coins_awarded_at': 'DATETIME'
+                }
+                for col_name, col_type in new_issue_columns.items():
+                    if col_name not in issue_cols:
+                        conn.execute(db.text(f"ALTER TABLE issues ADD COLUMN {col_name} {col_type}"))
                 conn.commit()
         except Exception:
             pass

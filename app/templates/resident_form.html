@@ -7,9 +7,10 @@
     <div class="hero-section">
         <div class="hero-content">
             <h1 class="hero-title">Report a Local Civic Issue</h1>
-            <p class="hero-subtitle">Upload a photo, drop a pin on the map, and state what needs fixing. Our AI will automatically categorize, prioritize, and dispatch your report to city teams.</p>
+            <p class="hero-subtitle">Capture live photo evidence, pin your location on the map, and describe what needs fixing. Our AI automatically categorizes and verifies the report.</p>
         </div>
     </div>
+
 
     <div class="report-grid">
         <!-- Form Section -->
@@ -18,7 +19,7 @@
                 <h2>Issue Information</h2>
                 <div class="ai-sparkle-pill">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3z"/></svg>
-                    Auto AI Triage
+                    Auto AI Triage + Photo Check
                 </div>
             </div>
 
@@ -27,33 +28,58 @@
                 <div class="form-group">
                     <label for="description" class="form-label">
                         Issue Description <span class="required">*</span>
+                        <small id="desc-char-counter" style="color: var(--text-muted); font-weight: 500; margin-left: 8px;">(0 / min 11 characters)</small>
                     </label>
                     <textarea 
                         id="description" 
                         name="description" 
                         rows="4" 
+                        minlength="11"
                         class="form-control" 
                         placeholder="E.g., Large pothole near 5th Main junction causing severe traffic slow down and hazard to two-wheelers..." 
                         required
+                        oninput="updateDescCounter()"
                     ></textarea>
-                    <span class="form-help">Be as descriptive as possible. Hazardous situations (e.g. live wires, open manholes) will be auto-escalated to Critical priority.</span>
+                    <span class="form-help">Minimum 11 characters required. Hazardous situations (e.g. live wires, open manholes) are auto-escalated to Critical priority.</span>
                 </div>
 
-                <!-- Photo Upload Field -->
+                <!-- Photo Evidence Field (Live Camera Only) -->
                 <div class="form-group">
-                    <label class="form-label">Photo Evidence</label>
-                    <div class="upload-dropzone" id="dropzone" onclick="document.getElementById('photo-input').click()">
-                        <input type="file" id="photo-input" name="photo" accept="image/*" class="file-input-hidden" onchange="handleFileSelect(this)">
+                    <label class="form-label">Photo Evidence — Live Camera Only (AI Verified)</label>
+
+                    <div class="photo-mode-bar">
+                        <button type="button" class="btn btn-primary btn-sm" id="btn-live-capture" onclick="startLiveCamera()">
+                            📷 Capture Live Evidence
+                        </button>
+                    </div>
+
+                    <input type="hidden" id="is_live_capture" name="is_live_capture" value="false">
+                    <input type="file" id="photo-input" name="photo" accept="image/*" class="file-input-hidden">
+
+                    <!-- Live Camera Capture Panel -->
+                    <div id="live-capture-panel" class="live-capture-panel hidden">
+                        <video id="live-video" class="live-video-preview" autoplay playsinline></video>
+                        <canvas id="live-canvas" class="hidden"></canvas>
+                        <div class="live-capture-actions">
+                            <button type="button" class="btn btn-primary btn-sm" onclick="takeLiveSnapshot()">📸 Snap Live Photo</button>
+                            <button type="button" class="btn btn-ghost btn-sm" onclick="stopLiveCamera()">Cancel Camera</button>
+                        </div>
+                    </div>
+
+                    <div class="upload-dropzone" id="dropzone" style="cursor: default;">
                         <div class="upload-placeholder" id="upload-placeholder">
                             <div class="upload-icon">
-                                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
                             </div>
-                            <p class="upload-title">Click or drag & drop photo here</p>
-                            <p class="upload-subtitle">PNG, JPG, WEBP or GIF up to 10MB</p>
+                            <p class="upload-title">No live photo captured yet</p>
+                            <p class="upload-subtitle">Use “Capture Live Evidence” to take a real-time photo</p>
                         </div>
                         <div class="upload-preview-container hidden" id="upload-preview-container">
-                            <img id="image-preview" src="" alt="Selected Photo Preview" class="upload-img-preview">
-                            <button type="button" class="btn-remove-photo" onclick="event.stopPropagation(); removePhoto();">
+                            <img id="image-preview" src="" alt="Live Photo Preview" class="upload-img-preview">
+                            <div id="live-badge-indicator" class="hidden" style="margin-bottom: 8px;">
+                                <span class="live-capture-badge">📷 Live Evidence Captured</span>
+                            </div>
+                            <button type="button" class="btn-remove-photo" onclick="removePhoto()">
                                 Remove Photo
                             </button>
                         </div>
@@ -63,6 +89,8 @@
                 <!-- Location Inputs (Hidden / Auto-synced) -->
                 <input type="hidden" id="latitude" name="latitude" value="12.9716">
                 <input type="hidden" id="longitude" name="longitude" value="77.5946">
+                <input type="hidden" id="gps_latitude" name="gps_latitude" value="">
+                <input type="hidden" id="gps_longitude" name="gps_longitude" value="">
 
                 <!-- Address Input -->
                 <div class="form-group">
@@ -82,9 +110,9 @@
         <div class="card map-card">
             <div class="card-header">
                 <h2>Pin Exact Location</h2>
-                <button type="button" class="btn btn-secondary btn-sm" id="btn-gps" onclick="locateUserGPS()">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-gps" onclick="locateUserGPS()">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 10 10"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>
-                    Use My GPS
+                    Add Current Location
                 </button>
             </div>
             
@@ -93,7 +121,7 @@
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
                     12.9716° N, 77.5946° E
                 </span>
-                <span class="location-instruction">Drag the marker or click map to adjust pin position</span>
+                <span class="location-instruction">Auto-detects current location or drag pin to adjust</span>
             </div>
 
             <!-- Map Location Search Bar -->
@@ -112,20 +140,102 @@
 {% block scripts %}
 <script src="{{ url_for('static', filename='js/map_resident.js') }}"></script>
 <script>
-    function handleFileSelect(input) {
-        if (input.files && input.files[0]) {
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                document.getElementById('image-preview').src = e.target.result;
-                document.getElementById('upload-placeholder').classList.add('hidden');
-                document.getElementById('upload-preview-container').classList.remove('hidden');
-            }
-            reader.readAsDataURL(input.files[0]);
+    let liveStream = null;
+
+    function updateDescCounter() {
+        const desc = document.getElementById('description');
+        const counter = document.getElementById('desc-char-counter');
+        if (!desc || !counter) return;
+        const len = desc.value.trim().length;
+        counter.textContent = `(${len} / min 11 characters)`;
+        counter.style.color = len > 10 ? '#10b981' : '#f59e0b';
+    }
+
+    document.getElementById('report-form').addEventListener('submit', function(e) {
+        const desc = document.getElementById('description').value.trim();
+        if (desc.length <= 10) {
+            e.preventDefault();
+            alert('Please write a description with more than 10 characters (minimum 11 characters).');
+            document.getElementById('description').focus();
         }
+    });
+
+    function showPhotoPreview(dataUrl, isLive) {
+        document.getElementById('image-preview').src = dataUrl;
+        document.getElementById('upload-placeholder').classList.add('hidden');
+        document.getElementById('upload-preview-container').classList.remove('hidden');
+        document.getElementById('is_live_capture').value = isLive ? 'true' : 'false';
+        const liveBadge = document.getElementById('live-badge-indicator');
+        if (isLive) {
+            liveBadge.classList.remove('hidden');
+        } else {
+            liveBadge.classList.add('hidden');
+        }
+    }
+
+
+    async function startLiveCamera() {
+        const panel = document.getElementById('live-capture-panel');
+        const video = document.getElementById('live-video');
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            alert('Live camera capture is required for photo evidence. Please use a browser/device with camera access.');
+            return;
+        }
+
+        try {
+            liveStream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: { ideal: 'environment' } },
+                audio: false
+            });
+            video.srcObject = liveStream;
+            panel.classList.remove('hidden');
+            if (window.locateUserGPS && !document.getElementById('gps_latitude').value) {
+                locateUserGPS();
+            }
+        } catch (err) {
+            alert('Camera access was denied or unavailable. Live camera capture is required for photo evidence.');
+        }
+    }
+
+    function stopLiveCamera() {
+        const panel = document.getElementById('live-capture-panel');
+        const video = document.getElementById('live-video');
+        if (liveStream) {
+            liveStream.getTracks().forEach(t => t.stop());
+            liveStream = null;
+        }
+        video.srcObject = null;
+        panel.classList.add('hidden');
+    }
+
+    function takeLiveSnapshot() {
+        const video = document.getElementById('live-video');
+        const canvas = document.getElementById('live-canvas');
+        if (!video.videoWidth || !video.videoHeight) return;
+
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        canvas.toBlob(function(blob) {
+            if (!blob) return;
+            const file = new File([blob], `live_evidence_${Date.now()}.jpg`, { type: 'image/jpeg' });
+            const dt = new DataTransfer();
+            dt.items.add(file);
+            document.getElementById('photo-input').files = dt.files;
+
+            showPhotoPreview(canvas.toDataURL('image/jpeg', 0.92), true);
+            stopLiveCamera();
+        }, 'image/jpeg', 0.92);
     }
 
     function removePhoto() {
         document.getElementById('photo-input').value = '';
+        document.getElementById('image-preview').src = '';
+        document.getElementById('is_live_capture').value = 'false';
+        document.getElementById('live-badge-indicator').classList.add('hidden');
         document.getElementById('upload-preview-container').classList.add('hidden');
         document.getElementById('upload-placeholder').classList.remove('hidden');
     }
