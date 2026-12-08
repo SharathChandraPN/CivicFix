@@ -35,6 +35,9 @@ def test_report_page_renders(client):
     res = client.get('/report')
     assert res.status_code == 200
     assert b"Report a Local Civic Issue" in res.data
+    assert b"Start voice input" in res.data
+    assert b"voice-input-status" in res.data
+    assert b"holiday-snowfall" in res.data
 
 def test_admin_dashboard_renders(client):
     with client.session_transaction() as sess:
