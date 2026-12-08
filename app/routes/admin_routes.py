@@ -244,3 +244,15 @@ def review_evidence(issue_id):
 
     flash(f'Photo evidence for Issue #{issue.id} marked as {decision}.', 'success' if decision == 'Accepted' else 'warning')
     return redirect(url_for('admin.issue_detail', issue_id=issue.id))
+
+
+@admin_bp.route('/database', methods=['GET'])
+@admin_required
+def database_viewer():
+    users = User.query.order_by(User.id.asc()).all()
+    issues = Issue.query.order_by(Issue.id.asc()).all()
+    return render_template(
+        'admin_database.html',
+        users=users,
+        issues=issues
+    )

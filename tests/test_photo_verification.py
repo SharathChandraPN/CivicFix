@@ -200,7 +200,7 @@ def test_ai_generated_photo_submission_rejected_without_report_or_coins(client, 
     with app.app_context():
         assert Issue.query.count() == 0
         resident = db.session.get(User, res_id)
-        assert resident.civic_coins == 100
+        assert resident.civic_coins == 0
 
     # Admin still cannot accept evidence explicitly marked as AI-generated.
     with app.app_context():
@@ -271,7 +271,7 @@ def test_device_photo_upload_rejected_requires_live_capture(client, app, tmp_pat
     with app.app_context():
         assert Issue.query.count() == 0
         resident = db.session.get(User, res_id)
-        assert resident.civic_coins == 100
+        assert resident.civic_coins == 0
 
 
 def test_old_photo_detection(tmp_path):
@@ -446,7 +446,7 @@ def test_description_validation_and_end_to_end_submission_and_admin_review(clien
         assert reviewed.evidence_review_status == "Accepted"
         assert "Live capture verified" in reviewed.evidence_review_reason
         assert reviewed.coins_awarded is False
-        assert db.session.get(User, res_id).civic_coins == 100
+        assert db.session.get(User, res_id).civic_coins == 0
 
     # 4. Coins are awarded only after admin marks the issue Resolved, and only once
     resolve_res = client.post(f'/admin/issue/{issue_id}/status', data={'status': 'Resolved'}, follow_redirects=True)
@@ -457,11 +457,11 @@ def test_description_validation_and_end_to_end_submission_and_admin_review(clien
         resident = db.session.get(User, res_id)
         assert reviewed.coins_awarded is True
         assert reviewed.coins_awarded_amount == 75
-        assert resident.civic_coins == 175
+        assert resident.civic_coins == 75
 
     client.post(f'/admin/issue/{issue_id}/status', data={'status': 'In Progress'}, follow_redirects=True)
     client.post(f'/admin/issue/{issue_id}/status', data={'status': 'Resolved'}, follow_redirects=True)
 
     with app.app_context():
         resident = db.session.get(User, res_id)
-        assert resident.civic_coins == 175
+        assert resident.civic_coins == 75

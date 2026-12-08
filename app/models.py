@@ -11,7 +11,7 @@ class User(db.Model):
     password_hash = db.Column(db.String(255), nullable=False)
     role = db.Column(db.String(20), nullable=False, default='resident')  # 'resident' or 'admin'
     admin_id_proof = db.Column(db.String(100), nullable=True)  # Authorized Govt ID for admin users
-    civic_coins = db.Column(db.Integer, nullable=False, default=100)  # Initial 100 welcome coins
+    civic_coins = db.Column(db.Integer, nullable=False, default=0)  # Coins earned only via resolved reports/rewards
     claimed_rewards = db.Column(db.Text, nullable=True, default='')  # Comma-separated claimed reward titles
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
 

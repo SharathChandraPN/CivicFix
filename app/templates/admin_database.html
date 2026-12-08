@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+
+{% block title %}Database Viewer — CivicFix{% endblock %}
+
+{% block content %}
+<div class="page-container flex-page">
+    <div class="admin-header">
+        <div>
+            <h1 class="page-title">SQLite Database Viewer</h1>
+            <p class="page-subtitle">Raw CivicFix database records — users &amp; civic issues stored in instance/civicfix.db</p>
+        </div>
+        <div class="admin-header-actions">
+            <span class="pulse-indicator">
+                <span class="pulse-dot"></span> {{ users|length }} Users &middot; {{ issues|length }} Issues
+            </span>
+        </div>
+    </div>
+
+    <!-- Users Table -->
+    <div class="card table-card">
+        <div class="card-header">
+            <div class="flex-header-title">
+                <h2>Users Table</h2>
+                <span class="sub-badge">{{ users|length }} records</span>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width: 60px;">ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th style="width: 100px;">Role</th>
+                        <th style="width: 110px;">Civic Coins</th>
+                        <th style="width: 140px;">Level</th>
+                        <th>Admin ID Proof</th>
+                        <th style="width: 160px;">Joined</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                        <tr>
+                            <td><span class="issue-id">{{ user.id }}</span></td>
+                            <td><strong>{{ user.name }}</strong></td>
+                            <td>{{ user.email }}</td>
+                            <td>
+                                {% if user.role == 'admin' %}
+                                    <span class="pill-priority pill-priority-critical">Admin</span>
+                                {% else %}
+                                    <span class="pill-priority pill-priority-low">Resident</span>
+                                {% endif %}
+                            </td>
+                            <td>🪙 {{ user.civic_coins or 0 }}</td>
+                            <td>{{ user.civic_level.icon }} {{ user.civic_level.title }}</td>
+                            <td>{{ user.admin_id_proof or '—' }}</td>
+                            <td><span class="timestamp-text">{{ user.created_at.strftime('%Y-%m-%d %H:%M') if user.created_at else '—' }}</span></td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="8" class="empty-state"><p>No users found.</p></td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Issues Table -->
+    <div class="card table-card">
+        <div class="card-header">
+            <div class="flex-header-title">
+                <h2>Issues Table</h2>
+                <span class="sub-badge">{{ issues|length }} records</span>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width: 60px;">ID</th>
+                        <th>Reporter</th>
+                        <th>Description</th>
+                        <th style="width: 140px;">Category</th>
+                        <th style="width: 100px;">Priority</th>
+                        <th style="width: 130px;">Status</th>
+                        <th>GPS Coordinates</th>
+                        <th>Address</th>
+                        <th style="width: 120px;">Photo</th>
+                        <th style="width: 110px;">Risk Level</th>
+                        <th style="width: 110px;">Evidence</th>
+                        <th style="width: 100px;">Coins</th>
+                        <th style="width: 150px;">Created</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for issue in issues %}
+                        <tr>
+                            <td><span class="issue-id">#{{ issue.id }}</span></td>
+                            <td>{{ issue.reporter.name if issue.reporter else 'Anonymous' }}</td>
+                            <td>
+                                <div class="issue-summary-text">{{ issue.description[:120] }}{% if issue.description|length > 120 %}…{% endif %}</div>
+                            </td>
+                            <td><div class="issue-category-tag">{{ issue.category }}</div></td>
+                            <td>
+                                <span class="pill-priority pill-priority-{{ issue.priority.lower() }}">{{ issue.priority }}</span>
+                            </td>
+                            <td>
+                                <span class="status-select select-{{ issue.status.lower().replace(' ', '-') }}" style="pointer-events:none;">{{ issue.status }}</span>
+                            </td>
+                            <td><span class="timestamp-text">{{ issue.latitude }}, {{ issue.longitude }}</span></td>
+                            <td><span class="address-text">{{ issue.address or '—' }}</span></td>
+                            <td>
+                                {% if issue.image_filename %}
+                                    <a href="{{ url_for('static', filename='uploads/' + issue.image_filename) }}" target="_blank">
+                                        <img src="{{ url_for('static', filename='uploads/' + issue.image_filename) }}" alt="Issue {{ issue.id }}" class="table-thumb">
+                                    </a>
+                                {% else %}
+                                    <span style="font-size: 0.75rem; color: var(--text-muted);">No Photo</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if issue.evidence_risk_level %}
+                                    {% set rclass = 'low' if issue.evidence_risk_level == 'LOW RISK' else ('medium' if issue.evidence_risk_level == 'MEDIUM RISK' else 'high') %}
+                                    <span class="risk-badge risk-badge-{{ rclass }}" style="font-size: 0.7rem; padding: 3px 8px;">{{ issue.evidence_risk_level }}</span>
+                                {% else %}
+                                    <span style="font-size: 0.75rem; color: var(--text-muted);">—</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span style="font-size: 0.75rem; color: var(--text-muted);">
+                                    {{ issue.evidence_review_status }}{% if issue.is_live_capture %} · Live{% endif %}
+                                </span>
+                            </td>
+                            <td>
+                                {% if issue.coins_awarded %}
+                                    <span title="Awarded {{ issue.coins_awarded_at.strftime('%Y-%m-%d') if issue.coins_awarded_at else '' }}">🪙 {{ issue.coins_awarded_amount }}</span>
+                                {% else %}
+                                    <span style="color: var(--text-muted);">—</span>
+                                {% endif %}
+                            </td>
+                            <td><span class="timestamp-text">{{ issue.created_at.strftime('%Y-%m-%d %H:%M') if issue.created_at else '—' }}</span></td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="13" class="empty-state"><p>No issues found.</p></td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

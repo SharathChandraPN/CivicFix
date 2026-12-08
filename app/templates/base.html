@@ -77,7 +77,7 @@
                         </a>
                         <a href="{{ url_for('auth.profile') }}" class="user-session-badge badge-resident-session" title="Manage Profile & Rewards">
                             👤 {{ session.get('user_name', 'Resident') }}
-                            <small>(🪙 {{ session.get('user_coins', 100) }} Coins)</small>
+                            <small>(🪙 {{ session.get('user_coins', 0) }} Coins)</small>
                         </a>
                     {% endif %}
                     <a href="{{ url_for('auth.logout') }}" class="nav-link btn-logout">Logout</a>

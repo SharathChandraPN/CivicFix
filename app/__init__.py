@@ -38,7 +38,7 @@ def create_app(config_object=Config):
             with db.engine.connect() as conn:
                 user_cols = [row[1] for row in conn.execute(db.text("PRAGMA table_info(users)")).fetchall()]
                 if 'civic_coins' not in user_cols:
-                    conn.execute(db.text("ALTER TABLE users ADD COLUMN civic_coins INTEGER DEFAULT 100"))
+                    conn.execute(db.text("ALTER TABLE users ADD COLUMN civic_coins INTEGER DEFAULT 0"))
                 if 'claimed_rewards' not in user_cols:
                     conn.execute(db.text("ALTER TABLE users ADD COLUMN claimed_rewards TEXT DEFAULT ''"))
 
