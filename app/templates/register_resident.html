@@ -15,10 +15,10 @@
                 </svg>
             </div>
             <h1>Create Resident Account</h1>
-            <p>No official ID required. Fast registration for reporting civic issues.</p>
+            <p>No official ID required. Mobile number verification via OTP is mandatory.</p>
         </div>
 
-        <form action="{{ url_for('auth.resident_register') }}" method="POST">
+        <form action="{{ url_for('auth.resident_register') }}" method="POST" id="register-form">
             <div class="form-group">
                 <label for="name" class="form-label">Full Name</label>
                 <input type="text" id="name" name="name" class="form-control" placeholder="Jane Doe" required autofocus>
@@ -31,12 +31,37 @@
             </div>
 
             <div class="form-group">
+                <label for="phone" class="form-label">Mobile Number <span style="color:#ef4444;">*</span></label>
+                <div style="display:flex; gap:8px;">
+                    <input type="tel" id="phone" name="phone" class="form-control" placeholder="10-digit mobile number"
+                        maxlength="10" pattern="[6-9][0-9]{9}" required>
+                    <button type="button" id="send-otp-btn" class="btn btn-secondary" style="white-space:nowrap;">
+                        Send OTP
+                    </button>
+                </div>
+                <small id="phone-hint" style="color: var(--text-muted, #94a3b8);">Enter a valid 10-digit Indian mobile number.</small>
+            </div>
+
+            <div class="form-group" id="otp-group" style="display:none;">
+                <label for="otp" class="form-label">Enter OTP <span style="color:#ef4444;">*</span></label>
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <input type="text" id="otp" name="otp" class="form-control" placeholder="6-digit OTP"
+                        maxlength="6" inputmode="numeric" pattern="[0-9]{6}" style="max-width:160px; letter-spacing:4px;">
+                    <button type="button" id="verify-otp-btn" class="btn btn-primary">Verify OTP</button>
+                    <button type="button" id="resend-otp-btn" class="btn btn-ghost" disabled>Resend</button>
+                    <span id="resend-timer" style="font-size:0.8rem; color: var(--text-muted, #94a3b8);"></span>
+                </div>
+                <small id="otp-status" style="display:block; margin-top:6px;"></small>
+                <input type="hidden" id="phone_verified_flag" name="phone_verified" value="0">
+            </div>
+
+            <div class="form-group">
                 <label for="password" class="form-label">Password</label>
                 <input type="password" id="password" name="password" class="form-control"
                     placeholder="Create a password" required>
             </div>
 
-            <button type="submit" class="btn btn-primary btn-block btn-lg">Create Account & Proceed</button>
+            <button type="submit" id="register-btn" class="btn btn-primary btn-block btn-lg">Create Account & Proceed</button>
         </form>
 
         <div class="auth-footer">
@@ -44,4 +69,149 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    const phoneInput = document.getElementById("phone");
+    const sendBtn = document.getElementById("send-otp-btn");
+    const otpGroup = document.getElementById("otp-group");
+    const otpInput = document.getElementById("otp");
+    const verifyBtn = document.getElementById("verify-otp-btn");
+    const resendBtn = document.getElementById("resend-otp-btn");
+    const resendTimer = document.getElementById("resend-timer");
+    const otpStatus = document.getElementById("otp-status");
+    const verifiedFlag = document.getElementById("phone_verified_flag");
+    const registerBtn = document.getElementById("register-btn");
+
+    let cooldownSeconds = 0;
+    let cooldownInterval = null;
+    let phoneVerified = false;
+
+    function getPhone() {
+        return (phoneInput.value || '').replace(/\D/g, '');
+    }
+
+    function setStatus(msg, ok) {
+        otpStatus.textContent = msg || '';
+        otpStatus.style.color = ok ? '#10b981' : '#ef4444';
+    }
+
+    function startCooldown(seconds) {
+        cooldownSeconds = seconds;
+        resendBtn.disabled = true;
+        sendBtn.disabled = true;
+        if (cooldownInterval) clearInterval(cooldownInterval);
+        function tick() {
+            if (cooldownSeconds <= 0) {
+                clearInterval(cooldownInterval);
+                cooldownInterval = null;
+                resendBtn.disabled = phoneVerified;
+                sendBtn.disabled = phoneVerified;
+                resendTimer.textContent = '';
+                return;
+            }
+            resendTimer.textContent = `Resend in ${cooldownSeconds}s`;
+            cooldownSeconds--;
+        }
+        tick();
+        cooldownInterval = setInterval(tick, 1000);
+    }
+
+    async function sendOtp() {
+        const phone = getPhone();
+        if (!/^[6-9]\d{9}$/.test(phone)) {
+            setStatus('Enter a valid 10-digit Indian mobile number.', false);
+            return;
+        }
+        sendBtn.disabled = true;
+        sendBtn.textContent = 'Sending...';
+        try {
+            const res = await fetch("{{ url_for('auth.resident_send_otp') }}", {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({phone: phone})
+            });
+            const data = await res.json();
+            if (data.success) {
+                otpGroup.style.display = 'block';
+                otpInput.focus();
+                setStatus('OTP sent! Check the server terminal for the code (dev mode). Valid for 2 minutes.', true);
+                startCooldown(data.cooldown || 30);
+            } else {
+                setStatus(data.message || 'Failed to send OTP.', false);
+                if (data.cooldown) startCooldown(data.cooldown);
+                else sendBtn.disabled = phoneVerified;
+            }
+        } catch (e) {
+            setStatus('Network error. Please try again.', false);
+            sendBtn.disabled = phoneVerified;
+        } finally {
+            sendBtn.textContent = phoneVerified ? 'Verified ✓' : 'Send OTP';
+        }
+    }
+
+    async function verifyOtp() {
+        const phone = getPhone();
+        const code = (otpInput.value || '').trim();
+        if (!code) { setStatus('Please enter the OTP.', false); return; }
+        verifyBtn.disabled = true;
+        verifyBtn.textContent = 'Verifying...';
+        try {
+            const res = await fetch("{{ url_for('auth.resident_verify_otp') }}", {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({phone: phone, otp: code})
+            });
+            const data = await res.json();
+            if (data.success) {
+                phoneVerified = true;
+                verifiedFlag.value = '1';
+                setStatus('✓ ' + data.message, true);
+                sendBtn.textContent = 'Verified ✓';
+                sendBtn.disabled = true;
+                verifyBtn.style.display = 'none';
+                resendBtn.style.display = 'none';
+                resendTimer.textContent = '';
+                if (cooldownInterval) { clearInterval(cooldownInterval); cooldownInterval = null; }
+                otpInput.readOnly = true;
+                phoneInput.readOnly = true;
+                registerBtn.disabled = false;
+            } else {
+                setStatus(data.message || 'Verification failed.', false);
+            }
+        } catch (e) {
+            setStatus('Network error. Please try again.', false);
+        } finally {
+            verifyBtn.disabled = false;
+            verifyBtn.textContent = 'Verify OTP';
+        }
+    }
+
+    sendBtn.addEventListener('click', sendOtp);
+    resendBtn.addEventListener('click', function() {
+        if (cooldownSeconds <= 0) sendOtp();
+    });
+    verifyBtn.addEventListener('click', verifyOtp);
+    otpInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') { e.preventDefault(); verifyOtp(); }
+    });
+
+    // If user changes the phone number after verifying, reset verification state
+    phoneInput.addEventListener('input', function() {
+        if (phoneVerified) {
+            phoneVerified = false;
+            verifiedFlag.value = '0';
+            sendBtn.textContent = 'Send OTP';
+            sendBtn.disabled = false;
+            verifyBtn.style.display = '';
+            resendBtn.style.display = '';
+            otpInput.value = '';
+            otpInput.readOnly = false;
+            setStatus('Phone number changed. Please request and verify a new OTP.', false);
+        }
+    });
+});
+</script>
 {% endblock %}

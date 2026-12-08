@@ -41,6 +41,8 @@ def create_app(config_object=Config):
                     conn.execute(db.text("ALTER TABLE users ADD COLUMN civic_coins INTEGER DEFAULT 0"))
                 if 'claimed_rewards' not in user_cols:
                     conn.execute(db.text("ALTER TABLE users ADD COLUMN claimed_rewards TEXT DEFAULT ''"))
+                if 'phone' not in user_cols:
+                    conn.execute(db.text("ALTER TABLE users ADD COLUMN phone VARCHAR(20)"))
 
                 issue_cols = [row[1] for row in conn.execute(db.text("PRAGMA table_info(issues)")).fetchall()]
                 new_issue_columns = {

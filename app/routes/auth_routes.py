@@ -1,8 +1,20 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, session, current_app
+import os
+import re
+from flask import Blueprint, render_template, request, redirect, url_for, flash, session, current_app, jsonify
 from app.extensions import db
 from app.models import User, Issue
+from app.services import otp_service
 
 auth_bp = Blueprint('auth', __name__)
+
+PHONE_REGEX = re.compile(r'^[6-9]\d{9}$')  # Indian mobile: 10 digits starting 6-9
+
+
+def _normalize_phone(raw: str):
+    digits = re.sub(r'\D', '', raw or '')
+    if len(digits) == 12 and digits.startswith('91'):
+        digits = digits[2:]
+    return digits
 
 @auth_bp.route('/', methods=['GET'])
 def landing():
@@ -36,15 +48,68 @@ def resident_login():
 
     return render_template('login_resident.html')
 
+@auth_bp.route('/register/resident/send-otp', methods=['POST'])
+def resident_send_otp():
+    """Generates a 6-digit OTP for the given phone number (JSON API)."""
+    data = request.get_json(silent=True) or request.form
+    phone = _normalize_phone(data.get('phone', ''))
+
+    if not PHONE_REGEX.match(phone):
+        return jsonify({"success": False, "message": "Enter a valid 10-digit Indian mobile number."}), 400
+
+    otp, error, cooldown = otp_service.send_otp(phone)
+    if error:
+        return jsonify({"success": False, "message": error, "cooldown": cooldown}), 429
+
+    # Log OTP to console ONLY outside production (SMS gateway integration point)
+    if current_app.debug or os.getenv('FLASK_ENV', 'development') != 'production':
+        print(f"\n{'='*50}\n[CivicFix OTP] Phone: {phone} | OTP: {otp}\n{'='*50}\n")
+
+    return jsonify({
+        "success": True,
+        "message": "OTP sent successfully. Valid for 2 minutes.",
+        "cooldown": otp_service.RESEND_COOLDOWN_SECONDS,
+    })
+
+
+@auth_bp.route('/register/resident/verify-otp', methods=['POST'])
+def resident_verify_otp():
+    """Verifies the OTP entered by the user (JSON API)."""
+    data = request.get_json(silent=True) or request.form
+    phone = _normalize_phone(data.get('phone', ''))
+    code = (data.get('otp') or '').strip()
+
+    if not PHONE_REGEX.match(phone):
+        return jsonify({"success": False, "message": "Enter a valid 10-digit Indian mobile number."}), 400
+    if not code:
+        return jsonify({"success": False, "message": "Please enter the OTP."}), 400
+
+    ok, message = otp_service.verify_otp(phone, code)
+    if ok:
+        session['otp_verified_phone'] = phone
+        return jsonify({"success": True, "message": message})
+    return jsonify({"success": False, "message": message}), 400
+
+
 @auth_bp.route('/register/resident', methods=['GET', 'POST'])
 def resident_register():
     if request.method == 'POST':
         name = request.form.get('name', '').strip()
         email = request.form.get('email', '').strip().lower()
         password = request.form.get('password', '').strip()
+        phone = _normalize_phone(request.form.get('phone', ''))
 
-        if not name or not email or not password:
-            flash('Please fill in all required fields.', 'error')
+        if not name or not email or not password or not phone:
+            flash('Please fill in all required fields including mobile number.', 'error')
+            return redirect(url_for('auth.resident_register'))
+
+        if not PHONE_REGEX.match(phone):
+            flash('Please enter a valid 10-digit Indian mobile number.', 'error')
+            return redirect(url_for('auth.resident_register'))
+
+        # Backend-enforced OTP verification: phone must be verified in this session
+        if session.get('otp_verified_phone') != phone:
+            flash('Please verify your mobile number with OTP before creating the account.', 'error')
             return redirect(url_for('auth.resident_register'))
 
         existing_user = User.query.filter_by(email=email).first()
@@ -52,15 +117,23 @@ def resident_register():
             flash('Email already registered. Please log in.', 'warning')
             return redirect(url_for('auth.resident_login'))
 
-        new_user = User(name=name, email=email, role='resident')
+        existing_phone = User.query.filter_by(phone=phone, role='resident').first()
+        if existing_phone:
+            flash('This mobile number is already registered. Please log in.', 'warning')
+            return redirect(url_for('auth.resident_login'))
+
+        new_user = User(name=name, email=email, role='resident', phone=phone)
         new_user.set_password(password)
 
         db.session.add(new_user)
         db.session.commit()
 
-        flash('Resident account created successfully! Please log in with your email and password.', 'success')
+        session.pop('otp_verified_phone', None)
+        flash('Resident account created successfully! Mobile number verified. Please log in.', 'success')
         return redirect(url_for('auth.resident_login'))
 
+    # Clear stale verification if user re-opens the form
+    session.pop('otp_verified_phone', None)
     return render_template('register_resident.html')
 
 # --- ADMIN AUTHENTICATION ---
