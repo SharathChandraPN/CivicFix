@@ -39,6 +39,48 @@ def test_report_page_renders(client):
     assert b"voice-input-status" in res.data
     assert b"holiday-snowfall" in res.data
 
+def test_admin_login_page_is_separate_from_resident_session(client):
+    with client.session_transaction() as sess:
+        sess['user_id'] = 2
+        sess['user_role'] = 'resident'
+        sess['user_name'] = 'Ananya'
+
+    res = client.get('/login/admin')
+
+    assert res.status_code == 200
+    assert b'Municipal Administrator Portal' in res.data
+    assert b'Ananya' not in res.data
+    assert b'Log In as Administrator' in res.data
+
+    admin_alias_res = client.get('/admin/login', follow_redirects=True)
+    assert admin_alias_res.status_code == 200
+    assert b'Log In as Administrator' in admin_alias_res.data
+
+def test_admin_login_clears_previous_resident_session(client, app):
+    with app.app_context():
+        admin = User(name='Officer Asha', email='asha.admin@example.com', role='admin')
+        admin.set_password('admin-pass')
+        db.session.add(admin)
+        db.session.commit()
+
+    with client.session_transaction() as sess:
+        sess['user_id'] = 2
+        sess['user_role'] = 'resident'
+        sess['user_name'] = 'Ananya'
+        sess['user_coins'] = 100
+
+    res = client.post('/login/admin', data={
+        'email': 'asha.admin@example.com',
+        'password': 'admin-pass'
+    })
+
+    assert res.status_code == 302
+    assert res.headers['Location'].endswith('/admin/')
+    with client.session_transaction() as sess:
+        assert sess['user_role'] == 'admin'
+        assert sess['user_name'] == 'Officer Asha'
+        assert 'user_coins' not in sess
+
 def test_admin_dashboard_renders(client):
     with client.session_transaction() as sess:
         sess['user_id'] = 1

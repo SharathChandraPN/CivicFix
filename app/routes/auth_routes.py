@@ -29,13 +29,17 @@ def landing():
 @auth_bp.route('/login/resident', methods=['GET', 'POST'])
 def resident_login():
     if session.get('user_role') == 'resident' and session.get('user_id'):
-        return redirect(url_for('resident.dashboard'))
+        user = db.session.get(User, session['user_id'])
+        if user and user.role == 'resident':
+            return redirect(url_for('resident.dashboard'))
+        session.clear()
     if request.method == 'POST':
         email = request.form.get('email', '').strip().lower()
         password = request.form.get('password', '').strip()
 
         user = User.query.filter_by(email=email, role='resident').first()
         if user and user.check_password(password):
+            session.clear()
             session['user_id'] = user.id
             session['user_name'] = user.name
             session['user_email'] = user.email
@@ -141,13 +145,17 @@ def resident_register():
 @auth_bp.route('/login/admin', methods=['GET', 'POST'])
 def admin_login():
     if session.get('user_role') == 'admin' and session.get('user_id'):
-        return redirect(url_for('admin.dashboard'))
+        user = db.session.get(User, session['user_id'])
+        if user and user.role == 'admin':
+            return redirect(url_for('admin.dashboard'))
+        session.clear()
     if request.method == 'POST':
         email = request.form.get('email', '').strip().lower()
         password = request.form.get('password', '').strip()
 
         user = User.query.filter_by(email=email, role='admin').first()
         if user and user.check_password(password):
+            session.clear()
             session['user_id'] = user.id
             session['user_name'] = user.name
             session['user_email'] = user.email
