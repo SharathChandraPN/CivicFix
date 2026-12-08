@@ -170,12 +170,14 @@
     } else {
         const recognition = new SpeechRecognition();
         let isListening = false;
+        let receivedTranscript = false;
         let receivedFinalTranscript = false;
+        let textBeforeListening = '';
         let recognitionError = '';
 
         recognition.lang = 'en-IN';
         recognition.interimResults = true;
-        recognition.continuous = false;
+        recognition.continuous = true;
 
         function setVoiceInputState(listening) {
             isListening = listening;
@@ -186,25 +188,38 @@
 
         recognition.onstart = function() {
             voiceInputButton.disabled = false;
+            textBeforeListening = descriptionField.value.trimEnd();
+            receivedTranscript = false;
+            receivedFinalTranscript = false;
+            recognitionError = '';
             setVoiceInputState(true);
-            voiceInputStatus.textContent = 'Listening... Speak your issue description.';
+            voiceInputStatus.textContent = 'Listening. Speak your description, then select Stop voice input when finished.';
         };
 
         recognition.onresult = function(event) {
-            let transcript = '';
-            for (let index = event.resultIndex; index < event.results.length; index += 1) {
+            let finalTranscript = '';
+            let interimTranscript = '';
+            for (let index = 0; index < event.results.length; index += 1) {
+                const resultText = event.results[index][0].transcript;
                 if (event.results[index].isFinal) {
-                    transcript += event.results[index][0].transcript;
+                    finalTranscript += `${resultText} `;
+                } else {
+                    interimTranscript += resultText;
                 }
             }
 
-            const spokenText = transcript.trim();
+            const spokenText = `${finalTranscript}${interimTranscript}`.trim();
             if (spokenText) {
-                const currentText = descriptionField.value.trimEnd();
-                descriptionField.value = `${currentText}${currentText ? ' ' : ''}${spokenText}`;
+                descriptionField.value = [textBeforeListening, spokenText].filter(Boolean).join(' ');
                 descriptionField.dispatchEvent(new Event('input', { bubbles: true }));
+                receivedTranscript = true;
+                voiceInputStatus.textContent = interimTranscript.trim()
+                    ? `Hearing: ${interimTranscript.trim()}`
+                    : 'Voice description added.';
+            }
+
+            if (finalTranscript.trim()) {
                 receivedFinalTranscript = true;
-                voiceInputStatus.textContent = 'Voice description added.';
             }
         };
 
@@ -212,9 +227,11 @@
             const messages = {
                 'not-allowed': 'Microphone access was denied. Allow microphone access to use voice input.',
                 'audio-capture': 'No microphone was found. Check your microphone and try again.',
-                'network': 'Voice recognition needs an internet connection in this browser.',
+                'network': 'Brave could not reach its speech service. Check your connection and Brave Shields, or try Chrome or Edge.',
                 'no-speech': 'No speech was detected. Tap the button to try again.',
-                'aborted': 'Voice input was stopped.'
+                'aborted': 'Voice input was stopped.',
+                'service-not-allowed': 'The browser blocked its speech-recognition service. Try allowing speech services or use another browser.',
+                'language-not-supported': 'English (India) speech recognition is not available in this browser.'
             };
             recognitionError = messages[event.error] || `Voice input failed (${event.error}). Please try again.`;
             voiceInputStatus.textContent = recognitionError;
@@ -223,8 +240,14 @@
         recognition.onend = function() {
             voiceInputButton.disabled = false;
             setVoiceInputState(false);
-            if (!recognitionError && !receivedFinalTranscript) {
-                voiceInputStatus.textContent = 'No speech was detected. Tap the button to try again.';
+            if (!recognitionError) {
+                if (receivedFinalTranscript) {
+                    voiceInputStatus.textContent = 'Voice description added.';
+                } else if (receivedTranscript) {
+                    voiceInputStatus.textContent = 'Draft transcription added. Check it before submitting.';
+                } else {
+                    voiceInputStatus.textContent = 'No speech was detected. Check the microphone input and try again.';
+                }
             }
         };
 
