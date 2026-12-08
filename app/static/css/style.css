@@ -74,6 +74,78 @@ a:hover {
     z-index: 1000;
 }
 
+.holiday-snowfall {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 1100;
+}
+
+.holiday-snowfall::before,
+.holiday-snowfall::after {
+    position: absolute;
+    top: -100vh;
+    left: 0;
+    width: 100%;
+    height: 200vh;
+    content: "";
+    background-image:
+        radial-gradient(2px 2px at 30px 40px, rgba(255, 255, 255, 0.8) 98%, transparent),
+        radial-gradient(1.5px 1.5px at 110px 130px, rgba(219, 234, 254, 0.75) 98%, transparent),
+        radial-gradient(2px 2px at 190px 80px, rgba(255, 255, 255, 0.7) 98%, transparent);
+    background-size: 240px 200px;
+    animation: holiday-snowfall 16s linear infinite;
+}
+
+.holiday-snowfall::after {
+    background-image:
+        radial-gradient(2.5px 2.5px at 60px 70px, rgba(255, 255, 255, 0.6) 98%, transparent),
+        radial-gradient(1.5px 1.5px at 170px 150px, rgba(219, 234, 254, 0.6) 98%, transparent);
+    background-size: 300px 240px;
+    animation-duration: 24s;
+    animation-delay: -12s;
+}
+
+@keyframes holiday-snowfall {
+    from {
+        transform: translateY(0);
+    }
+
+    to {
+        transform: translateY(100vh);
+    }
+}
+
+.holiday-banner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 7px 16px;
+    background: linear-gradient(90deg, #173b32, #54252c 50%, #173b32);
+    border-bottom: 1px solid rgba(234, 179, 8, 0.3);
+    color: #f8ead0;
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-align: center;
+}
+
+.holiday-decoration {
+    color: #f2cb76;
+    font-size: 0.95rem;
+}
+
+.holiday-snowman {
+    font-size: 1.1rem;
+}
+
+.holiday-separator {
+    color: #f2cb76;
+    padding: 0 4px;
+}
+
 .nav-container {
     max-width: 1300px;
     margin: 0 auto;
@@ -146,6 +218,22 @@ a:hover {
 .nav-link-admin.active {
     background-color: var(--primary);
     color: #fff;
+}
+
+@media (max-width: 600px) {
+    .holiday-banner {
+        gap: 8px;
+        font-size: 0.72rem;
+        padding: 7px 10px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .holiday-snowfall::before,
+    .holiday-snowfall::after {
+        animation: none;
+        transform: translateY(100vh);
+    }
 }
 
 /* Page Layout */
@@ -265,6 +353,24 @@ a:hover {
     font-size: 0.8rem;
     color: var(--text-muted);
     margin-top: 6px;
+}
+
+.voice-input-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+}
+
+.voice-input-button.is-listening {
+    background-color: var(--critical-bg);
+    color: #fecaca;
+}
+
+.voice-input-status {
+    color: var(--text-muted);
+    font-size: 0.8rem;
 }
 
 /* Photo Dropzone */
